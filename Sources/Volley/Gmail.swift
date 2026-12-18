@@ -70,7 +70,7 @@ private final class GoogleCallback: @unchecked Sendable {
                         guard case .ready = status, let port = listener.port else { return }
                         let redirect = "http://127.0.0.1:\(port.rawValue)"
                         let query = HTTP.encoded(["client_id":client,"redirect_uri":redirect,"response_type":"code",
-                            "scope":"openid email https://www.googleapis.com/auth/gmail.compose" + (metadata ? " https://www.googleapis.com/auth/gmail.metadata" : ""),
+                            "scope":Gmail.requestedScopes(metadata:metadata).joined(separator:" "),
                             "state":state,"access_type":"offline","prompt":"consent select_account",
                             "code_challenge":challenge,"code_challenge_method":"S256"])
                         DispatchQueue.main.async {
@@ -114,6 +114,12 @@ private final class GoogleCallback: @unchecked Sendable {
 }
 
 enum Gmail {
+    static let composeScope = "https://www.googleapis.com/auth/gmail.compose"
+    static let metadataScope = "https://www.googleapis.com/auth/gmail.metadata"
+    static func requestedScopes(metadata:Bool) -> [String] {
+        ["openid", "email", composeScope] + (metadata ? [metadataScope] : [])
+    }
+
     static let base = URL(string: "https://gmail.googleapis.com/gmail/v1/users/me/")!
     struct Tokens: Decodable { let access_token: String; let refresh_token: String?; let scope: String? }
     static let userInfo = URL(string:"https://openidconnect.googleapis.com/v1/userinfo")!
@@ -138,8 +144,8 @@ enum Gmail {
         let tokens = try await exchange(secret, fields: ["code":code, "code_verifier":verifier, "redirect_uri":redirect, "grant_type":"authorization_code"])
         guard let refresh = tokens.refresh_token else { throw VolleyError.problem("Google did not grant offline access.") }
         if let scopes = tokens.scope?.split(separator:" ") {
-            guard scopes.contains("https://www.googleapis.com/auth/gmail.compose"),
-                  !metadata || scopes.contains("https://www.googleapis.com/auth/gmail.metadata") else {
+            guard scopes.contains(Substring(composeScope)),
+                  !metadata || scopes.contains(Substring(metadataScope)) else {
                 throw VolleyError.problem("The selected permissions weren’t granted. Try again or turn off optional reply checks.")
             }
         }

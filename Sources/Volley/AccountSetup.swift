@@ -15,7 +15,7 @@ enum GoogleClient {
     static func existing(_ accounts:[Account]) -> Secret? {
         if let url = Bundle.main.url(forResource:"GoogleDesktop",withExtension:"json"),
            let data = try? Data(contentsOf:url),let config = try? parse(data) { return config }
-        for a in accounts where a.provider == .gmail {
+        for a in accounts where a.usesGoogleAPI {
             if let existing = try? Vault.read(a.id), !existing.clientID.isEmpty {
                 return Secret(clientID:existing.clientID,clientSecret:existing.clientSecret)
             }
@@ -33,10 +33,11 @@ struct AccountSetup: View {
     @State private var password = ""
     @State private var check = false
     @State private var config:Secret?
+    @State private var useAppPassword = false
     @State private var failure = ""
     @State private var connected:Account?
     @State private var prompt:Task<Void,Never>?
-    var oauth:Bool { provider == .gmail && config != nil }
+    var oauth:Bool { provider == .gmail && config != nil && !useAppPassword }
     var address:String {
         let e = email.trimmed.lowercased()
         return e.contains("@") || e.isEmpty ? e : e + (provider == .gmail ? "@gmail.com" : "@icloud.com")
@@ -59,7 +60,7 @@ struct AccountSetup: View {
                 }
             } else if let provider {
                 HStack {
-                    Button { self.provider = nil; password = ""; email = ""; failure = "" } label: { Image(systemName:"chevron.left") }.buttonStyle(Soft())
+                    Button { self.provider = nil; password = ""; email = ""; failure = ""; check = false } label: { Image(systemName:"chevron.left") }.buttonStyle(Soft())
                     Text(provider == .gmail ? "Connect Gmail" : "Connect iCloud Mail").font(.title3.bold())
                 }
                 if oauth {
@@ -78,9 +79,17 @@ struct AccountSetup: View {
                 HStack {
                     Button(oauth ? "Continue with Google" : provider == .gmail ? "Connect Gmail" : "Connect iCloud") { connect(provider) }
                         .buttonStyle(Filled()).disabled(!oauth && (!address.validAddress || password.trimmed.isEmpty))
-                    if provider == .gmail && !oauth {
-                        Menu("Advanced") {
-                            Button("Use a Google Desktop client…") { if importClient() { password = "" } }
+                    if provider == .gmail {
+                        Menu(config == nil ? "Advanced" : "More options") {
+                            if config != nil {
+                                Button(oauth ? "Use a Google app password" : "Continue with Google") {
+                                    useAppPassword.toggle()
+                                    password = ""; email = ""; failure = ""
+                                }
+                            }
+                            Button("Use a Google Desktop client…") {
+                                if importClient() { password = ""; email = ""; useAppPassword = false }
+                            }
                         }.fixedSize()
                     }
                 }
@@ -107,6 +116,7 @@ struct AccountSetup: View {
     func option(_ p:Account.Provider,_ title:String,_ subtitle:String,_ icon:String,_ color:Color) -> some View {
         Button {
             if p == .gmail && config == nil { config = GoogleClient.existing(box.prefs.accounts) }
+            useAppPassword = false
             provider = p
         } label: {
             HStack(spacing:13) {

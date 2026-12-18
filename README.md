@@ -18,7 +18,7 @@ The 0.4.0 preview is for Apple silicon Macs with macOS 14 or later. It is signed
 
 The public preview supports personal Gmail accounts with [Google app passwords](https://support.google.com/accounts/answer/185833). After enabling 2-Step Verification, [generate an app password](https://myaccount.google.com/apppasswords) named Volley and enter it with your Gmail address. Never use your normal Google password. An app password grants broad mail access. Some accounts and organizations prohibit them. If yours does, use your provider’s approved client. Google recommends OAuth where available. Public browser sign-in is pending Google configuration and verification.
 
-**Optional developer OAuth** · Select **Gmail → Continue with Google** in a configured build. Pick the account and approve draft and send access. The optional **Check for replies** switch adds Gmail metadata access. Volley verifies the Google email address and probes draft access before saving the credentials in Keychain. [Google desktop OAuth](https://developers.google.com/identity/protocols/oauth2/native-app) · [Gmail scopes](https://developers.google.com/workspace/gmail/api/auth/scopes)
+**Google sign-in in test builds** · Select **Gmail → Continue with Google** in a configured build. Pick an account listed as a tester in Google Cloud and approve draft and send access. The optional **Check for replies** switch adds Gmail metadata access. Volley verifies the Google email address and probes draft access before saving the credentials in Keychain. **More options** lets you switch to a provider-generated app password on eligible accounts. [Google desktop OAuth](https://developers.google.com/identity/protocols/oauth2/native-app) · [Gmail scopes](https://developers.google.com/workspace/gmail/api/auth/scopes)
 
 If you manage a Google Cloud project, select **Advanced → Use a Google Desktop client** to import its JSON. Subsequent accounts reuse a connected Gmail account’s client configuration. You don’t have to paste a client ID or secret.
 
@@ -108,7 +108,15 @@ node --test Tests/gmail.test.mjs worker/worker.test.mjs worker/hosted/service.te
 open dist/Volley.app
 ```
 
-To provide Google sign-in out of the box, the app owner can build with `VOLLEY_GOOGLE_CLIENT=/path/to/desktop-client.json ./scripts/build-app.sh`. This embeds the desktop public client ID and optional desktop client secret, which are readable by anyone with the app. Use only a dedicated Desktop client. Never bundle user tokens, a confidential web client or the Worker key. The default build includes no client configuration.
+The default build includes no client configuration. To test Google sign-in, keep the Desktop client and the configured build outside the public release directory.
+
+```sh
+VOLLEY_GOOGLE_CLIENT="/path/to/desktop-client.json" \
+VOLLEY_OUTPUT_DIR="$HOME/Library/Application Support/Volley/Developer" \
+./scripts/build-app.sh
+```
+
+The app contains the desktop client ID and any desktop client secret. Anyone with a copy of that build can read them. Use only a dedicated Desktop client. Never bundle user tokens, a confidential web client or the Worker key. Keep testing builds private and complete Google's review before distributing a Google-enabled release.
 
 The Worker tests use Node’s built-in SQLite support to run the schema and queries with a local D1 adapter. Local tests do not use live mail. Run `VOLLEY_CHECK_HOST=1 swift test` or `node worker/hosted/check.mjs https://volley-tracking.alexstrugacz293399.chatgpt.site` to test the hosted service using a temporary generated key and synthetic message ID.
 

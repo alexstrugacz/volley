@@ -194,6 +194,19 @@ final class VolleyTests: XCTestCase {
     }
 
 
+    func testGoogleSignInLimitsDefaultAccessToIdentityAndDrafts() {
+        let minimal = ["openid", "email", "https://www.googleapis.com/auth/gmail.compose"]
+        XCTAssertEqual(Gmail.requestedScopes(metadata:false), minimal)
+        XCTAssertEqual(Gmail.requestedScopes(metadata:true), minimal + ["https://www.googleapis.com/auth/gmail.metadata"])
+    }
+    func testDesktopClientDoesNotImportMailboxCredentials() throws {
+        let data = Data(#"{"installed":{"client_id":"123-abc.apps.googleusercontent.com","password":"ignore","access_token":"ignore","refresh":"ignore"}}"#.utf8)
+        let secret = try GoogleClient.parse(data)
+        XCTAssertEqual(secret.clientID,"123-abc.apps.googleusercontent.com")
+        XCTAssertTrue(secret.clientSecret.isEmpty)
+        XCTAssertTrue(secret.refresh.isEmpty)
+        XCTAssertTrue(secret.password.isEmpty)
+    }
     func testGoogleClientRejectsWebAndUserTokens() throws {
         let data = Data(#"{"installed":{"client_id":"123-abc.apps.googleusercontent.com","client_secret":"example","refresh_token":"not-a-client-field"}}"#.utf8)
         let secret = try GoogleClient.parse(data)

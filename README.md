@@ -2,23 +2,25 @@
 
 Write in your regular mail app. Use Volley for selected tracked sends, possible opens and follow-ups. Ordinary Send and keyboard shortcuts stay untracked. Existing mail can’t be tracked retroactively.
 
-[Website and downloads](https://alexstrugacz.github.io/volley/) · [Mac preview](https://github.com/alexstrugacz/volley/releases/download/v0.3.0/Volley.zip) · [Chrome extension](https://github.com/alexstrugacz/volley/releases/download/v0.3.0/Volley-Gmail.zip) · [Release checksums](https://github.com/alexstrugacz/volley/releases/tag/v0.3.0)
+[Website and downloads](https://alexstrugacz.github.io/volley/) · [Mac preview](https://github.com/alexstrugacz/volley/releases/download/v0.4.0/Volley.zip) · [Chrome extension](https://github.com/alexstrugacz/volley/releases/download/v0.4.0/Volley-Gmail.zip) · [Release checksums](https://github.com/alexstrugacz/volley/releases/tag/v0.4.0)
 
-The 0.3.0 preview is for Apple silicon Macs with macOS 14 or later. It is signed locally and has no Apple notarization. macOS may block the downloaded app. See [Apple’s guidance on opening apps safely](https://support.apple.com/en-us/102445) or build from source with Xcode using the steps below. The demo works offline. Live tracking requires a self-hosted service, provider credentials and the appropriate permissions.
+The 0.4.0 preview is for Apple silicon Macs with macOS 14 or later. It is signed locally and has no Apple notarization. macOS may block the downloaded app. See [Apple’s guidance on opening apps safely](https://support.apple.com/en-us/102445) or build from source with Xcode using the steps below. The demo works offline. [Volley hosted tracking](https://volley-tracking.alexstrugacz293399.chatgpt.site) connects automatically after account sign-in on new installations. See the [privacy notice](https://alexstrugacz.github.io/volley/privacy.html).
 
 ## Start here
 
 1. Unzip the Mac download and place **Volley.app** in Applications. If building from source, open **dist/Volley.app**. Try **Track draft** (⌘T) → **Simulate tracked send**. Open the sample timeline, click **Simulate open**, set a reminder and **Mark replied**. Demo activity stays in memory. No mail is sent.
 2. Click **Connect your mail** or **⌘, → Accounts**. Pick the provider that stores your drafts. Connecting another address uses the same setup screen. To refresh credentials, sign in with the same address again.
-3. Choose **Set up tracking** to connect a Worker once for all accounts, then **Mail add-ons** for a Chrome or Mail shortcut. Only connected addresses are eligible for self-tests by default. See the privacy rules below for other recipients.
+3. Save a draft, click **Track draft** and review it in Volley. No server configuration or browser extension is required. For third-party messages, confirm explicit prior consent and permission for the individual message. Volley adds a visible notice in this mode. If unsure, send normally. Existing self-hosted connections are preserved. To switch, use **Settings → Privacy & tracking → Use Volley hosted tracking**.
 
 ## Connect your accounts
 
 ### Gmail or Google Workspace
 
-Select **Gmail → Continue with Google** in a configured build. Pick the account and approve draft and send access. The optional **Check for replies** switch adds Gmail metadata access. Volley verifies the Google email address and probes draft access before saving the credentials in Keychain. [Google desktop OAuth](https://developers.google.com/identity/protocols/oauth2/native-app) · [Gmail scopes](https://developers.google.com/workspace/gmail/api/auth/scopes)
+The public preview supports personal Gmail accounts with [Google app passwords](https://support.google.com/accounts/answer/185833). After enabling 2-Step Verification, [generate an app password](https://myaccount.google.com/apppasswords) named Volley and enter it with your Gmail address. Never use your normal Google password. An app password grants broad mail access. Some accounts and organizations prohibit them. If yours does, use your provider’s approved client. Google recommends OAuth where available. Public browser sign-in is pending Google configuration and verification.
 
-**Personal builds without a Google client** show **Import JSON and continue** on first use. Subsequent accounts reuse a connected Gmail account’s client configuration. You don’t have to paste a client ID or secret.
+**Optional developer OAuth** · Select **Gmail → Continue with Google** in a configured build. Pick the account and approve draft and send access. The optional **Check for replies** switch adds Gmail metadata access. Volley verifies the Google email address and probes draft access before saving the credentials in Keychain. [Google desktop OAuth](https://developers.google.com/identity/protocols/oauth2/native-app) · [Gmail scopes](https://developers.google.com/workspace/gmail/api/auth/scopes)
+
+If you manage a Google Cloud project, select **Advanced → Use a Google Desktop client** to import its JSON. Subsequent accounts reuse a connected Gmail account’s client configuration. You don’t have to paste a client ID or secret.
 
 1. In [Google Cloud](https://console.cloud.google.com/), choose your project and [enable Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com). Configure Google Auth Platform branding, audience and data access. Add the accounts you’ll test with as test users for an external project in Testing.
 2. [Create a Desktop app OAuth client](https://console.cloud.google.com/auth/clients), download its JSON and choose the file in Volley. Keep the file outside this repository.
@@ -30,7 +32,7 @@ External projects in Testing can have short-lived refresh tokens. Reconnect if n
 
 Select **iCloud Mail**. Enter your primary email or just the username for an @icloud.com address. With two-factor authentication enabled, open [Apple Account](https://account.apple.com/) → Sign-In and Security → App-Specific Passwords. Generate a password for Volley, paste it and click **Connect iCloud**. Keep your main Apple password private. This build uses IMAP over TLS on port 993 and authenticated SMTP with required STARTTLS on port 587. [Apple setup](https://support.apple.com/en-us/102525) · [App-specific passwords](https://support.apple.com/en-us/102654)
 
-Disconnecting removes the account’s tracked activity and Keychain item. Provider mail stays intact. Revoke grants or passwords separately in provider settings. Stop any live trackers you want disabled before disconnecting.
+Disconnecting erases the account’s linked hosted activity, local tracking records and Keychain item. Provider mail stays intact. Revoke grants or passwords separately in provider settings. Stop any live trackers you want disabled before disconnecting.
 
 ## Add the shortcuts
 
@@ -45,7 +47,7 @@ Disconnecting removes the account’s tracked activity and Keychain item. Provid
 
 1. Save with ⌘S and wait for sync. Optional **Mail add-ons → Match my visible Apple Mail draft** uses Automation permission to check the sender, recipient and subject of a single visible draft when you invoke Volley. Leave that window open for matching. Local-only “On My Mac” drafts aren’t synced.
 2. Use **Mail → Services → Track Saved Draft with Volley** or the menu-bar paper plane → **Track saved draft**. The picker supports iCloud and Gmail accounts. If no unique match appears, select the right account and saved version manually. [Apple Services documentation](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/SysServices/Articles/properties.html)
-3. Review the saved body and recipient, then click **Send with tracking**. **An iCloud draft remains in Apple Mail after sending.** Check Sent and discard that draft to avoid resending it. Gmail consumes the saved draft.
+3. Review the saved body and recipient, then click **Send with tracking**. **An iCloud draft remains in Apple Mail after sending.** Check Sent and discard that draft to avoid resending it. The Gmail API consumes a draft when sending via OAuth. App-password sends leave the original draft in the mail app. Discard it after checking Sent.
 
 ## Read your activity
 
@@ -53,22 +55,24 @@ Disconnecting removes the account’s tracked activity and Keychain item. Provid
 - Click a row for the timeline, **History**, **Open original**, per-recipient exclusion or **Stop tracking**. Stopping a live tracker requires confirmation from its original service. **Mark as mine** excludes a request locally. Opening through Volley mutes the link for 45 seconds. This can hide simultaneous recipient activity. When Volley appends an iCloud Sent copy, it leaves the tracking image out. Views in other clients and cached copies can still cause signals.
 - **People** groups by exact recipient address across accounts. **Heatmap** uses local time for each possible open on messages in the current date, search and account selection. **Weekly report** covers messages sent last Monday through Sunday with events up to the end of Sunday. Reports stay local.
 - **Follow-ups** lists reminders across accounts. With reply checks enabled, review a draft with the three-day option or set a reminder from its timeline. An eligible reply or **Mark replied** clears the reminder. An open leaves it in place. Reminders never send emails.
-- Reply checks run about every five minutes and on manual refresh. Gmail checks [thread metadata](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.threads/get). iCloud checks Inbox reply and reference headers. Volley looks for a later response from the same address and filters automated headers, common auto-response subjects, calendar mail and delivery reports. Replies to a different account, aliases, moved mail and responses with incomplete headers may be missed. A failed check withholds that account’s reminder alerts.
+- Reply checks run about every five minutes and on manual refresh. Gmail OAuth checks [thread metadata](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.threads/get). App-password accounts check Inbox reply and reference headers. Volley looks for a later response from the same address and filters automated headers, common auto-response subjects, calendar mail and delivery reports. Replies to a different account, aliases, moved mail and responses with incomplete headers may be missed. A failed check withholds that account’s reminder alerts.
 - In **Settings → Alerts & menu**, opt into first or repeat possible-open alerts, a local Monday summary for active weeks, default reminders and custom menu account, category and length. macOS notification previews can display names and subjects. Close the window to keep Volley in the menu bar. Quit stops refreshes. While running, Volley polls about every minute, or about every 15 seconds with notifications on. The Worker can receive requests while your Mac is asleep.
 
 ## Privacy and optional open activity
 
-No tracking endpoint or third-party recipient authorizations are bundled. The demo shows examples of possible opens. In live mode, the optional service must be configured first. Only your linked addresses are initially eligible for self-tests. Review provider and organizational rules before using live mail.
+The [hosted service](worker/hosted/service.mjs) runs on a Cloudflare Worker with D1. It uses a random Keychain credential per installation, scoped server-side by its digest. The service creates an independent random image token for each message. The email never contains the management credential. Installations can access only their own records. These credentials identify installations, not verified human identities. The public registration API caps issuance at 30 links per installation and 3,000 total per rolling day. These are preview limits and do not prevent all abuse.
 
-The service receives a signed random token and stores the random ID, request timestamps and an explicit prefetch flag. It groups requests within 30 seconds and records at most 200 per link. A stop or temporary mute stores the random ID and suppression expiry. No subject, message body, address or mailbox credential goes to the Worker. The mapping stays on this Mac. Links expire after 30 days. The Worker prunes events older than 31 days daily. Turning tracking off affects new messages. Rotate or remove the server secret to invalidate old signed links. Local timestamps remain in the cache until you disconnect.
+The service stores opaque IDs, access and image-token digests, creation time, observed request timestamps, explicit prefetch flags and suppression state. It groups requests within 30 seconds and records at most 200 per link. No subject, message body, email address or mailbox credential goes to the service. Links and online access expire after 30 days. Physical deletion runs in batches when new links are issued. Expired rows can persist when idle. Backups and infrastructure logs may have independent retention. Disconnecting an account requests erasure of its tracked hosted data. Stop tracking disables new events and preserves past history.
 
 **A request is inconclusive.** Prefetching, forwarding, blocking, scanners and caching can cause false positives or missing events. A recipient may view a message without an image load. [Apple Mail Privacy Protection](https://support.apple.com/guide/mail/mlhlp1205/mac)
 
-For other recipients, keep tracking off unless the actual jurisdiction, account policies, relationship and intended use have been reviewed for passive tracking without an inline notice. No blanket US clearance is assumed. The app cannot determine physical location or legal permission. The operator is responsible for the review. Never infer permission from an email domain. If circumstances change, remove the corresponding rule. Use Stop tracking on individual messages. Key rotation invalidates all existing signed links.
+Outside your own accounts, the default path requires prior explicit recipient consent and permission under the applicable rules, confirmed by the sender for each message. The sender’s confirmation is not independent evidence of consent. This mode adds a visible tracking notice in both message formats. Only an existing documented review may authorize the separate no-notice path. No blanket US clearance is assumed. The app cannot determine physical location or legal permission. The operator is responsible for the review. Never infer permission from an email domain. If circumstances change, remove the corresponding rule. Use Stop tracking on individual messages. Key rotation invalidates signed links on a self-hosted v2 server.
 
-An optional UTF-8 JSON array in `~/Library/Application Support/Volley/reviewed.json` records individual decisions. Each entry contains exact lowercase `sender` and `recipient`, two-letter `senderState` and `recipientState` US codes, `provider` (Gmail or iCloud), `validUntil` (UTC ISO 8601 with seconds), `evidence` (reference to the specific review) and boolean `permitsNoNotice`. Missing, invalid, negative or expired reviews leave third-party mail untracked. Mark sensitive or commercial correspondence during review. Keyword exclusions are a secondary safeguard and can miss context. Group and automated parents are excluded. The sender can always opt out per message or account.
+An optional UTF-8 JSON array in `~/Library/Application Support/Volley/reviewed.json` records individual decisions. Each entry contains exact lowercase `sender` and `recipient`, two-letter `senderState` and `recipientState` US codes, `provider` (Gmail or iCloud), `validUntil` (UTC ISO 8601 with seconds), `evidence` (reference to the specific review) and boolean `permitsNoNotice`. Missing, invalid, negative or expired reviews never authorize notice-free third-party tracking. Mark sensitive or commercial correspondence during review. Keyword exclusions are a secondary safeguard and can miss context. Group and automated parents are excluded. The sender can always opt out per message or account.
 
 ### Optional service setup
+
+Skip this section when using the built-in service. These steps are for a separate self-hosted v2 installation only.
 
 **Upgrading from 0.2** · Reapply `schema.sql` to the existing database before deploying the new Worker. This adds request history and suppression, preserves the old first-request table and imports legacy records. Keep your original key and Worker URL. The 0.3 app uses the v2 endpoints.
 
@@ -99,14 +103,14 @@ Use Xcode with the macOS SDK selected. Open Package.swift in Xcode for developme
 
 ```sh
 swift test
-node --test Tests/gmail.test.mjs worker/worker.test.mjs
+node --test Tests/gmail.test.mjs worker/worker.test.mjs worker/hosted/service.test.mjs
 ./scripts/build-app.sh
 open dist/Volley.app
 ```
 
 To provide Google sign-in out of the box, the app owner can build with `VOLLEY_GOOGLE_CLIENT=/path/to/desktop-client.json ./scripts/build-app.sh`. This embeds the desktop public client ID and optional desktop client secret, which are readable by anyone with the app. Use only a dedicated Desktop client. Never bundle user tokens, a confidential web client or the Worker key. The default build includes no client configuration.
 
-The Worker tests use Node’s built-in SQLite support to run the schema and queries with a local D1 adapter. No credentials, live email or Cloudflare account are used by these tests.
+The Worker tests use Node’s built-in SQLite support to run the schema and queries with a local D1 adapter. Local tests do not use live mail. Run `VOLLEY_CHECK_HOST=1 swift test` or `node worker/hosted/check.mjs https://volley-tracking.alexstrugacz293399.chatgpt.site` to test the hosted service using a temporary generated key and synthetic message ID.
 
 ## Website
 
@@ -114,7 +118,7 @@ GitHub Pages publishes the static site in [docs](docs) from the main branch. Pre
 
 ## Current limits
 
-- **Live use needs setup.** No credentials, deployed Worker, reviewed third-party contacts or browser installation are included. The Mac build is locally signed. The browser tests use a small simulated compose toolbar. Live delivery and integration with a particular account need separate verification.
+- **Live use needs setup.** No credentials, reviewed third-party contacts or browser installation are included. The live hosted Worker has been tested with synthetic events. The Mac build is locally signed. The browser tests use a small simulated compose toolbar. Live delivery and integration with a particular account need separate verification.
 - Volley loads up to ten saved drafts on request for the selected account. It rechecks the selected draft’s ID and content digest before sending. Do not edit in another device during review. If delivery is uncertain, check Sent before retrying.
 - Simple one-to-one plain text or HTML drafts up to 1 MB are supported. The app rebuilds a multipart message with an HTML image and a text alternative. Specialized headers and complex formatting may change. Use normal Send for attachments, embedded files, aliases, CC/BCC, protected mail, sensitive messages or campaigns.
 - Preloads are identified only through explicit purpose headers. Other requests are possible opens, never confirmed reads. A reply is separate evidence. Opening a saved copy yourself may trigger a signal.

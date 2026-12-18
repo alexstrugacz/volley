@@ -46,10 +46,10 @@
     <h1 id="headline">Know when to <em>follow up.</em></h1>
     <p>Track possible opens, see replies, and set quiet reminders<br class="desktop"> right alongside Gmail and Apple Mail.</p>
     <div class="actions">
-      <a class="button primary" href="https://github.com/alexstrugacz/volley/releases/download/v0.3.0/Volley.zip"><svg><use href="#apple"/></svg>Download for Mac</a>
-      <a class="button secondary" href="https://github.com/alexstrugacz/volley/releases/download/v0.3.0/Volley-Gmail.zip"><svg><use href="#chrome"/></svg>Gmail extension</a>
+      <a class="button primary" href="https://github.com/alexstrugacz/volley/releases/download/v0.4.0/Volley.zip"><svg><use href="#apple"/></svg>Download for Mac</a>
+      <a class="button secondary" href="https://github.com/alexstrugacz/volley/releases/download/v0.4.0/Volley-Gmail.zip"><svg><use href="#chrome"/></svg>Gmail extension</a>
     </div>
-    <div class="requirements">Apple silicon · macOS 14+ <span>·</span> <a href="#setup">v0.3.0 preview</a></div>
+    <div class="requirements">Apple silicon · macOS 14+ <span>·</span> <a href="#setup">v0.4.0 preview</a></div>
   </div>
   <div id="preview" class="window" role="region" aria-label="Interactive Volley preview with sample messages">
     <aside>
@@ -91,22 +91,22 @@
   <div class="intro">
     <p class="eyebrow">Getting started</p>
     <h2>Keep your mail app.<br><em>Add Volley.</em></h2>
-    <p>The demo works offline. Live tracking needs an account and a tracking service you host yourself.</p>
+    <p>Tracking connects automatically when you add a mail account. Try the offline demo first, or get started with an app password.</p>
     <a class="textlink" href="https://github.com/alexstrugacz/volley#start-here">Full setup guide <svg><use href="#arrow"/></svg></a>
   </div>
   <ol class="steps">
     <li><h3>Try the Mac preview</h3><p>Unzip Volley and move it to Applications. This build is locally signed and hasn’t been notarized by Apple. macOS may block it. You can also <a href="https://github.com/alexstrugacz/volley#build-and-verify">build from source</a>.</p></li>
-    <li><h3>Choose your mail account</h3><p>In Volley, select Connect your mail. Gmail uses a one-time Google Desktop client import. iCloud Mail uses an app-specific password.</p></li>
-    <li><h3>Connect your tracking service</h3><p>Follow the <a href="https://github.com/alexstrugacz/volley#optional-service-setup">Cloudflare setup</a>, then verify the connection in Volley. Test with two accounts you own.</p></li>
-    <li><h3>Send from your usual workflow</h3><p>Load the Chrome extension for Gmail or use the Mac menu bar with Apple Mail. Review a saved draft and confirm the tracked send. Regular Send stays untracked.</p></li>
+    <li><h3>Choose your mail account</h3><p>In Volley, select Connect your mail. Use your address and an <a href="https://myaccount.google.com/apppasswords">app password for eligible personal Gmail accounts</a> or an <a href="https://account.apple.com/">Apple app-specific password</a>. Both require two-step verification. Keep your main password private.</p></li>
+    <li><h3>Review your saved draft</h3><p>Write in Gmail or Apple Mail, save the draft, then choose Track draft in Volley. Your Mac connects to the hosted service automatically. No server setup is needed.</p></li>
+    <li><h3>Confirm before sending</h3><p>Only track mail you have permission to track. With app passwords, check Sent and discard the original draft after sending. The Gmail extension is optional.</p></li>
   </ol>
 </section>
 <section class="section faq" id="faq">
   <div class="intro"><p class="eyebrow">Good to know</p><h2>Questions<span>?</span></h2></div>
   <div>
     <details><summary>What does “possible open” mean?</summary><p>A mail app requested an image in a tracked message. Image blocking, automatic loading and forwarding can all affect the signal. It can’t prove that a person read your email.</p></details>
-    <details><summary>Can I track any email?</summary><p>Tracking starts with one-to-one mail between your own connected accounts. Other recipients require a documented review of permissions and applicable rules. Sensitive messages, campaigns and group mail are excluded. <a href="https://github.com/alexstrugacz/volley#privacy-and-optional-open-activity">Read the eligibility rules</a>.</p></details>
-    <details><summary>Where is my data stored?</summary><p>Account credentials stay in your Mac’s Keychain. Local activity includes subjects and addresses. Your Worker records random IDs, request times, prefetch flags and suppression expiry times. Hosting providers process network requests. You can stop a tracker from its timeline.</p></details>
+    <details><summary>Can I track any email?</summary><p>Tracking starts with one-to-one mail between your own connected accounts. For other recipients, confirm prior explicit permission for that message. Volley adds a visible notice unless a documented review already permits notice-free tracking. Sensitive messages, campaigns and group mail are excluded. <a href="https://github.com/alexstrugacz/volley#privacy-and-optional-open-activity">Read the eligibility rules</a>.</p></details>
+    <details><summary>Where is my data stored?</summary><p>Account credentials stay in your Mac’s Keychain. Local activity includes subjects and addresses. The hosted service records random IDs, access digests, request times, prefetch flags and suppression settings. Hosting providers process network requests. You can stop a tracker from its timeline.</p></details>
     <details><summary>Does the Gmail extension work on its own?</summary><p>It requires Volley on the same Mac. In Mail add-ons, enable the Chrome connection and follow the <a href="https://github.com/alexstrugacz/volley#gmail-in-chrome">extension setup guide</a>. Apple Mail uses the Mac app directly.</p></details>
     <details><summary>What happens when someone replies?</summary><p>With optional reply checks on, Volley looks for a matching response and clears the follow-up reminder. Automated messages are filtered where possible. Replies to another address may be missed.</p></details>
   </div>
@@ -114,7 +114,8 @@
 </main>
 <footer>
   <a class="brand" href="./"><img width="27" height="27" alt="" src="./volley.svg">Volley</a>
-  <a href="https://github.com/alexstrugacz/volley/releases/tag/v0.3.0">Release &amp; checksums</a>
+  <a href="./privacy.html">Privacy</a>
+  <a href="https://github.com/alexstrugacz/volley/releases/tag/v0.4.0">Release &amp; checksums</a>
   <a href="https://github.com/alexstrugacz/volley/issues">Report an issue</a>
 </footer>
 <dialog aria-labelledby="subject" id="timeline">

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Volley for Mac — Email tracking for Gmail and Apple Mail</title>
+  <meta name="description" content="Track possible opens, catch replies and remember when to follow up. Try the interactive demo or download Volley for Mac and the Gmail extension.">
+  <meta name="theme-color" content="#f9f9ff">
+  <meta property="og:title" content="Volley for Mac — Know when to follow up">
+  <meta property="og:description" content="A companion for Gmail and Apple Mail. See possible opens and replies and set quiet follow-up reminders.">
+  <link rel="icon" href="./volley.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./site.css">
+  <script defer src="./preview.js"></script>
+</head>
+<body>
+<svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="activity" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3.3"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="reply" viewBox="0 0 24 24"><path d="M21 19v-4a5 5 0 0 0-5-5H3m6-6-6 6 6 6"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 5 3 5 3 8H3c0-3 3-3 3-8Zm4 11a3 3 0 0 0 4 0"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+  <symbol id="apple" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M17.1 1c.1 1.2-.45 2.65-1.21 3.53-.86 1.04-2.22 1.79-3.55 1.68-.17-1.23.41-2.57 1.19-3.5C14.27 1.82 15.82 1.07 17.1 1ZM20.72 8.2c-.21.15-2.63 1.51-2.57 4.46.03 3.44 3.03 4.6 3.07 4.62-.03.08-.48 1.63-1.58 3.24-.96 1.36-1.92 2.7-3.45 2.73-1.48.03-1.97-.87-3.7-.87s-2.29.84-3.67.9c-1.51.05-2.64-1.51-3.6-2.9C3.27 17.62 1.83 12.7 3.84 9.26c.98-1.73 2.76-2.83 4.7-2.87 1.45-.03 2.83.98 3.73.98.92 0 2.63-1.21 4.41-1.04 1.32.06 2.88.56 4.04 1.87Z"/></symbol>
+  <symbol id="chrome" viewBox="0 0 24 24"><g stroke="none"><path fill="#e64235" d="M1.61 6a12 12 0 0 1 20.78 0H12a6 6 0 0 0-5.2 9Z"/><path fill="#fbbc05" d="M22.39 6A12 12 0 0 1 12 24l5.2-9a6 6 0 0 0-5.2-9Z"/><path fill="#34a853" d="M12 24A12 12 0 0 1 1.61 6l5.2 9a6 6 0 0 0 10.39 0Z"/><circle cx="12" cy="12" r="5.2" fill="#4385ed" stroke="white" stroke-width="1.3"/></g></symbol>
+</svg>
+<main>
+<section class="hero" aria-labelledby="headline">
+  <div class="sky" aria-hidden="true">
+    <div class="sun"></div>
+    <svg class="birds" viewBox="0 0 110 60" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+      <path d="M4 24q10-2 15 5 2-8 13-10M48 9q8-1 12 4 4-7 11-7M76 42q6-2 9 2 2-5 8-6"/>
+    </svg>
+    <div class="peaks"></div>
+  </div>
+  <header>
+    <a class="brand" href="./"><img width="36" height="36" alt="" src="./volley.svg">Volley</a>
+    <nav aria-label="Site">
+      <a href="#preview">Preview</a><a href="#setup">Setup</a><a class="wide-link" href="#faq">FAQ</a>
+      <a class="repository" href="https://github.com/alexstrugacz/volley">GitHub <svg><use href="#arrow"/></svg></a>
+    </nav>
+  </header>
+  <div class="pitch">
+    <h1 id="headline">Know when to <em>follow up.</em></h1>
+    <p>Track possible opens, see replies, and set quiet reminders<br class="desktop"> right alongside Gmail and Apple Mail.</p>
+    <div class="actions">
+      <a class="button primary" href="https://github.com/alexstrugacz/volley/releases/download/v0.3.0/Volley.zip"><svg><use href="#apple"/></svg>Download for Mac</a>
+      <a class="button secondary" href="https://github.com/alexstrugacz/volley/releases/download/v0.3.0/Volley-Gmail.zip"><svg><use href="#chrome"/></svg>Gmail extension</a>
+    </div>
+    <div class="requirements">Apple silicon · macOS 14+ <span>·</span> <a href="#setup">v0.3.0 preview</a></div>
+  </div>
+  <div id="preview" class="window" role="region" aria-label="Interactive Volley preview with sample messages">
+    <aside>
+      <div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="brand"><img width="26" height="26" alt="" src="./volley.svg">Volley</div>
+      <div class="tabs" role="group" aria-label="Filter sample messages">
+        <button data-filter="all" aria-pressed="true"><svg><use href="#activity"/></svg>All tracked<b>6</b></button>
+        <button data-filter="opened" aria-pressed="false"><svg><use href="#eye"/></svg>Possible opens<b>3</b></button>
+        <button data-filter="waiting" aria-pressed="false"><svg><use href="#clock"/></svg>No signal yet<b>2</b></button>
+        <button data-filter="replied" aria-pressed="false"><svg><use href="#reply"/></svg>Replied<b>2</b></button>
+        <button data-filter="follow" aria-pressed="false"><svg><use href="#bell"/></svg>Follow-ups<b>1</b></button>
+      </div>
+      <div class="accounts">
+        <h3>Accounts</h3>
+        <button data-account="Personal" aria-pressed="false"><i></i>Personal</button>
+        <button data-account="Work" aria-pressed="false"><i></i>Work</button>
+        <button data-account="iCloud" aria-pressed="false"><i></i>iCloud</button>
+      </div>
+    </aside>
+    <div class="dashboard">
+      <div class="toolbar">
+        <strong id="viewTitle">Tracking activity</strong>
+        <label class="search"><svg><use href="#search"/></svg><input aria-label="Search sample messages" type="search" id="query" placeholder="Search tracked mail" maxlength="80" autocomplete="off"></label>
+      </div>
+      <div class="greeting">
+        <small>Friday, June 12</small>
+        <strong>Good morning, Alex.</strong>
+        <button id="due"><svg><use href="#bell"/></svg><span>1 follow-up due</span><svg><use href="#chev"/></svg></button>
+      </div>
+      <div class="list-title">Today <span id="count" aria-live="polite"></span></div>
+      <div id="rows"></div>
+      <noscript>Turn on JavaScript to try sample filters and timelines. Both download links work without it.</noscript>
+    </div>
+  </div>
+  <p class="caption">Interactive preview · Select a sample email to see its timeline.</p>
+</section>
+
+<section class="section setup" id="setup">
+  <div class="intro">
+    <p class="eyebrow">Getting started</p>
+    <h2>Keep your mail app.<br><em>Add Volley.</em></h2>
+    <p>The demo works offline. Live tracking needs an account and a tracking service you host yourself.</p>
+    <a class="textlink" href="https://github.com/alexstrugacz/volley#start-here">Full setup guide <svg><use href="#arrow"/></svg></a>
+  </div>
+  <ol class="steps">
+    <li><h3>Try the Mac preview</h3><p>Unzip Volley and move it to Applications. This build is locally signed and hasn’t been notarized by Apple. macOS may block it. You can also <a href="https://github.com/alexstrugacz/volley#build-and-verify">build from source</a>.</p></li>
+    <li><h3>Choose your mail account</h3><p>In Volley, select Connect your mail. Gmail uses a one-time Google Desktop client import. iCloud Mail uses an app-specific password.</p></li>
+    <li><h3>Connect your tracking service</h3><p>Follow the <a href="https://github.com/alexstrugacz/volley#optional-service-setup">Cloudflare setup</a>, then verify the connection in Volley. Test with two accounts you own.</p></li>
+    <li><h3>Send from your usual workflow</h3><p>Load the Chrome extension for Gmail or use the Mac menu bar with Apple Mail. Review a saved draft and confirm the tracked send. Regular Send stays untracked.</p></li>
+  </ol>
+</section>
+<section class="section faq" id="faq">
+  <div class="intro"><p class="eyebrow">Good to know</p><h2>Questions<span>?</span></h2></div>
+  <div>
+    <details><summary>What does “possible open” mean?</summary><p>A mail app requested an image in a tracked message. Image blocking, automatic loading and forwarding can all affect the signal. It can’t prove that a person read your email.</p></details>
+    <details><summary>Can I track any email?</summary><p>Tracking starts with one-to-one mail between your own connected accounts. Other recipients require a documented review of permissions and applicable rules. Sensitive messages, campaigns and group mail are excluded. <a href="https://github.com/alexstrugacz/volley#privacy-and-optional-open-activity">Read the eligibility rules</a>.</p></details>
+    <details><summary>Where is my data stored?</summary><p>Account credentials stay in your Mac’s Keychain. Local activity includes subjects and addresses. Your Worker records random IDs, request times, prefetch flags and suppression expiry times. Hosting providers process network requests. You can stop a tracker from its timeline.</p></details>
+    <details><summary>Does the Gmail extension work on its own?</summary><p>It requires Volley on the same Mac. In Mail add-ons, enable the Chrome connection and follow the <a href="https://github.com/alexstrugacz/volley#gmail-in-chrome">extension setup guide</a>. Apple Mail uses the Mac app directly.</p></details>
+    <details><summary>What happens when someone replies?</summary><p>With optional reply checks on, Volley looks for a matching response and clears the follow-up reminder. Automated messages are filtered where possible. Replies to another address may be missed.</p></details>
+  </div>
+</section>
+</main>
+<footer>
+  <a class="brand" href="./"><img width="27" height="27" alt="" src="./volley.svg">Volley</a>
+  <a href="https://github.com/alexstrugacz/volley/releases/tag/v0.3.0">Release &amp; checksums</a>
+  <a href="https://github.com/alexstrugacz/volley/issues">Report an issue</a>
+</footer>
+<dialog aria-labelledby="subject" id="timeline">
+  <div class="dialog-title"><span>Sample timeline</span><button id="dismiss" aria-label="Close timeline"><svg><use href="#close"/></svg></button></div>
+  <h2 id="subject"></h2><p id="recipient"></p>
+  <ol id="events"></ol>
+  <p class="footnote">A possible open means the tracking image was requested. It doesn’t confirm a person read your email.</p>
+  <button class="button primary" id="remind">Remind in 3 days</button>
+</dialog>
+</body>
+</html>

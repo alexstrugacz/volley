@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Volley for Gmail",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Track eligible saved Gmail drafts with a local confirmation in Volley for Mac.",
   "content_scripts": [
     {

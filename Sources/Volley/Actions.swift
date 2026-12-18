@@ -71,7 +71,7 @@ extension Tracker {
     }
     private func suppress(_ m:Letter, stop:Bool) async throws {
         guard !demo, m.stopped == nil, m.expires > Date() else { return }
-        guard let base = Tracking.endpoint(prefs.endpoint), m.service == nil || m.service == base.host, let id = m.event else {
+        guard let base = Tracking.endpoint(prefs.endpoint), (m.service == nil && !Tracking.isHosted(base)) || m.service == base.host, let id = m.event else {
             throw VolleyError.problem("Reconnect this message’s original tracking service to protect self-opens or stop tracking.")
         }
         try await Tracking.suppress(id,base:base,stop:stop)

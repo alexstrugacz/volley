@@ -16,10 +16,16 @@ enum Vault {
          kSecAttrAccount as String: id]
     }
     static func read(_ id: String) throws -> Secret {
+        guard let value = try optional(id) else { throw VolleyError.problem("Keychain entry missing. Reconnect this account.") }
+        return value
+    }
+    static func optional(_ id: String) throws -> Secret? {
         var q = query(id)
         q[kSecReturnData as String] = true
         var result: CFTypeRef?
-        guard SecItemCopyMatching(q as CFDictionary, &result) == errSecSuccess,
+        let status = SecItemCopyMatching(q as CFDictionary, &result)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess,
               let data = result as? Data else { throw VolleyError.problem("Keychain access failed. Reconnect this account.") }
         return try JSONDecoder().decode(Secret.self, from: data)
     }

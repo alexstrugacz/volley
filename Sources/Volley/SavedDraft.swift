@@ -67,41 +67,39 @@ enum AddOn {
     static func fetch(_ a: Account) async throws -> [SavedDraft] {
         if a.provider == .demo { return Demo.drafts(a) }
         let secret = try Vault.read(a.id)
-        if a.provider == .gmail { return try await Gmail.drafts(a,secret:secret) }
-        let session = IMAP()
+        if a.usesGoogleAPI { return try await Gmail.drafts(a,secret:secret) }
+        let session = IMAP(provider:a.provider)
         defer { session.close() }
         try await session.login(a,secret.password)
         return try await session.drafts(a)
     }
 
-    static func send(_ draft: SavedDraft, account: Account, prefs: Preferences) async throws -> (Letter,String?) {
+    static func send(_ draft: SavedDraft, account: Account, prefs: Preferences, consent:Bool = false) async throws -> (Letter,String?) {
         let now = Date()
-        if let failure = draft.reason(account,prefs:prefs,reviews:Review.load(),now:now) {
-            throw VolleyError.problem(failure)
-        }
+        let reason = draft.reason(account,prefs:prefs,reviews:Review.load(),now:now)
+        if let reason, reason != Tracking.consentRequired || !consent { throw VolleyError.problem(reason) }
         let id = UUID().uuidString.lowercased()
         var mail = try draft.outgoing(account,event:id,now:now)
         if account.provider == .demo { return (mail.trackedCopy, "Simulated · no email was sent") }
         guard let base = Tracking.endpoint(prefs.endpoint) else { throw VolleyError.problem("Connect your tracking service first.") }
-        let key = try Vault.read(Tracking.vaultID).password
-        guard key.count >= 32 else { throw VolleyError.problem("Check the tracking key in Settings.") }
-        // A read-only authenticated probe keeps a broken service from silently producing dead links.
         mail.service = base.host
-        let _: [String:[Signal]] = try await HTTP.fetch(base.appending(path:"v2/events"),token:key,post:JSONEncoder().encode([id]))
-        let wire = try MIME.wire(mail,pixel:Tracking.pixel(base:base,id:id,key:key,now:now))
         let secret = try Vault.read(account.id)
-        if account.provider == .gmail {
+        if account.usesGoogleAPI {
+            let pixel = try await Tracking.register(id:id,base:base,now:now)
+            let wire = try MIME.wire(mail,pixel:pixel,notice:consent)
             let result = try await Gmail.send(draft,mail:mail,wire:wire,account:account,secret:secret)
             return (result.trackedCopy,nil)
         }
-        let session = IMAP()
+        let session = IMAP(provider:account.provider)
         defer { session.close() }
         try await session.login(account,secret.password)
         guard let saved = try await session.drafts(account,only:draft.source).first else {
-            throw VolleyError.problem("That iCloud draft is no longer available. Refresh your drafts.")
+            throw VolleyError.problem("That saved draft is no longer available. Refresh your drafts.")
         }
         try draft.check(saved)
+        let pixel = try await Tracking.register(id:id,base:base,now:now)
+        let wire = try MIME.wire(mail,pixel:pixel,notice:consent)
         let (sent,warning) = try await IMAP.send(mail,account:account,password:secret.password,wire:wire)
-        return (sent.trackedCopy,warning ?? "Sent · the original iCloud draft is still in Apple Mail. Don’t resend it.")
+        return (sent.trackedCopy,warning ?? "Sent · the original draft remains in your mail app. Don’t resend it.")
     }
 }

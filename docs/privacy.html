@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy and data use · Volley</title>
+<link rel="stylesheet" href="./site.css"><link rel="icon" href="./volley.svg" type="image/svg+xml">
+<style>
+body{background:linear-gradient(#f3f1ff,#fff 24rem)}
+header,main{max-width:750px;margin:auto;width:88%}
+main{padding:2rem 0 6rem}
+h1{font-size:clamp(2.5rem,6vw,4.2rem);margin-bottom:1.25rem}
+h2{font-size:1.45rem;letter-spacing:-.03em;margin:2.2rem 0 .6rem}
+p{font-size:1.06rem;line-height:1.68;color:#474860;margin:.7rem 0}
+main a{color:var(--violet);text-decoration:underline;text-underline-offset:.2rem}
+</style></head>
+<body>
+<header><a class="brand" href="./"><img width="34" height="34" alt="" src="./volley.svg">Volley</a><a href="./">Back to Volley</a></header>
+<main>
+<h1>Privacy and <em>data use</em></h1>
+<p>Volley is a Mac companion for Gmail and Apple Mail. This notice covers the Mac app, Chrome extension, preview website and hosted message activity service.</p>
+<h2>For email recipients</h2>
+<p>Some emails sent with Volley contain a remote image. Loading it can tell the sender the time the image was requested. This can happen automatically or after forwarding. The signal cannot establish who read a message. You can disable remote images in your mail app or ask the sender to stop tracking and exclude your address.</p>
+<h2>Connecting your account</h2>
+<p>Volley connects to Google or Apple from your Mac. An app password gives access to mail through IMAP and SMTP. Use a provider-generated app password only. Where configured, Google sign-in requests your verified email address and permission to manage drafts and send messages. Optional Gmail reply monitoring requests message metadata. Volley saves credentials in macOS Keychain.</p>
+<p>When you request a draft review, Volley retrieves up to ten drafts from the selected account. A send requires confirmation. The Chrome extension shares sender, recipient and subject locally with the Mac app for eligibility checks, and shares draft text during review. Optional Apple Mail matching reads the sender, recipient and subject of the visible draft. Optional reply checks inspect mail headers. These actions support tracking, sending and reminders.</p>
+<h2>What stays on your Mac</h2>
+<p>Volley stores account settings, tracked senders, recipients, subjects, message identifiers, reminders and activity in a local database. The tracking history omits message bodies. Notification previews can show names and subjects. The website demo uses sample data and resets on reload.</p>
+<h2>Hosted activity</h2>
+<p>The service runs on Cloudflare through Sites. It uses a per-installation key, a random ID and a separate random image token for each message. It stores key and token digests, message IDs generated for tracking, creation and request times, explicit prefetch flags and suppression state. It does not require mailbox credentials, email addresses, subjects or message bodies. The service does not use location tracking or device fingerprinting. Infrastructure providers process network data, including IP addresses, and may keep operational logs or backups.</p>
+<p>Image links and online access to events expire after 30 days. Cleanup removes expired data in batches as new trackers are created. Expired data may remain in storage when the service is idle. Stop tracking prevents new events. Disconnecting an account in Volley requests deletion of its linked hosted trackers and removes local tracking history and credentials. Revoke the app password or OAuth grant separately with your provider. A self-hosted server has its own operator and retention settings.</p>
+<h2>Use and choices</h2>
+<p>Volley uses mail data to provide the features described above. It does not sell Google user data, use it for advertising or use it to train AI models. Use of Google API information is subject to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use requirements.</p>
+<p>Only track eligible personal messages when permitted. Outside linked accounts, the standard flow asks the sender to confirm prior explicit permission and adds a visible tracking notice. Notice-free tracking requires a separate documented review. You can exclude recipients, turn off account tracking or send normally.</p>
+<h2>Questions</h2>
+<p>For general issues use the <a href="https://github.com/alexstrugacz/volley/issues">public project page</a>. Never share email content, private recipient details, tracking links, passwords or access keys there. Recipients can contact the sender directly to request an exclusion.</p>
+</main></body></html>

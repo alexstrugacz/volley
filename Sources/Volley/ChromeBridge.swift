@@ -60,14 +60,16 @@ enum ChromeBridge {
             throw VolleyError.problem("Connect this Gmail address in Volley.")
         }
         let draft = Draft(account:account.id,recipient:hint.to,subject:hint.subject,body:hint.body ?? "")
-        if let reason = Tracking.reason(draft,account:account,prefs:prefs,parent:nil,reviews:Review.load(),now:Date()) {
+        if let reason = Tracking.reason(draft,account:account,prefs:prefs,parent:nil,reviews:Review.load(),now:Date()), reason != Tracking.consentRequired {
             throw VolleyError.problem(reason)
         }
-        if request.action == "check" { return Response(ok:true,message:"Eligible · saved draft checked again before sending") }
+        if request.action == "check" { return Response(ok:true,message:"Review eligibility and permission on your Mac") }
         guard let body = hint.body,!body.trimmed.isEmpty, let item = hint.unique(try await AddOn.fetch(account)) else {
             throw VolleyError.problem("No unique saved version matches. Wait for Gmail to save or use Volley’s draft picker.")
         }
-        if let reason = item.reason(account,prefs:prefs,reviews:Review.load(),now:Date()) { throw VolleyError.problem(reason) }
+        let review = item.reason(account,prefs:prefs,reviews:Review.load(),now:Date())
+        let consent = review == Tracking.consentRequired
+        if let review, !consent { throw VolleyError.problem(review) }
         guard !existing.contains(where:{ $0.account == account.id && $0.remoteID == item.source }) else {
             throw VolleyError.problem("This draft was sent already. Check Sent.")
         }
@@ -76,6 +78,10 @@ enum ChromeBridge {
         let alert = NSAlert()
         alert.messageText = "Send this Gmail draft with tracking?"
         alert.informativeText = "From \(account.email)\nTo \(item.letter.peer)\n\(item.letter.displaySubject)\n\nThis sends the saved draft now. Cancel for sensitive or commercial mail."
+        if consent {
+            alert.informativeText += "\n\nConfirm only if this recipient explicitly consented and applicable rules allow tracking. A visible tracking notice will be added."
+        }
+        if !account.usesGoogleAPI { alert.informativeText += "\n\nDiscard the saved draft after sending to avoid sending twice." }
         let preview = NSScrollView(frame:NSRect(x:0,y:0,width:420,height:150))
         let text = NSTextView(frame:preview.bounds)
         text.isEditable = false
@@ -86,7 +92,7 @@ enum ChromeBridge {
         preview.documentView = text
         alert.accessoryView = preview
         alert.addButton(withTitle:"Cancel")
-        alert.addButton(withTitle:"Send with tracking")
+        alert.addButton(withTitle:consent ? "Confirm prior consent and send" : "Send with tracking")
         app.activate(ignoringOtherApps:true)
         guard alert.runModal() == .alertSecondButtonReturn else { return Response(ok:false,message:"Cancelled · no send") }
         let (current,records) = try cache.load()
@@ -94,11 +100,11 @@ enum ChromeBridge {
               !records.contains(where:{ $0.account == account.id && $0.remoteID == item.source }) else {
             throw VolleyError.problem("Account or draft changed. Check Sent.")
         }
-        var (sent,_) = try await AddOn.send(item,account:checked,prefs:current)
+        var (sent,_) = try await AddOn.send(item,account:checked,prefs:current,consent:consent)
         sent.scheduleOnImport = checked.watchReplies == true && current.defaultReminder == true
         do { try cache.insertFromChrome(sent) }
         catch { return Response(ok:true,message:"Sent, but local recording failed. Do not resend.") }
-        return Response(ok:true,message:"Sent with tracking · close this draft without resending")
+        return Response(ok:true,message:"Sent with tracking · check Sent and discard any leftover draft")
     }
     @MainActor static func run(_ caller:String) async {
         guard caller == origin else { return }

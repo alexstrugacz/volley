@@ -150,7 +150,7 @@ enum MIME {
                       remoteID: remote, replyTo: h["reply-to"].map(header), html: text.html, automatic: auto, group: group, inbox: !sent)
     }
 
-    static func wire(_ m: Letter, pixel: URL?) throws -> Data {
+    static func wire(_ m: Letter, pixel: URL?, notice:Bool = false) throws -> Data {
         guard m.from.validAddress, m.to.validAddress, m.subject.utf8.count < 800, m.subject == m.subject.oneLine else {
             throw VolleyError.problem("Check the email addresses and subject.")
         }
@@ -164,12 +164,15 @@ enum MIME {
         if let parent = refs.last { rows += ["In-Reply-To: \(parent)", "References: " + refs.joined(separator: "\r\n ")] }
         rows += ["MIME-Version: 1.0", "Content-Type: multipart/alternative; boundary=\"\(boundary)\"", ""]
         var html = m.html ?? ("<html><body>" + escape(m.body).replacingOccurrences(of: "\n", with: "<br>") + "</body></html>")
+        let disclosure = "With your permission, this message uses Volley to record possible opens. Reply to request that tracking stop."
+        let plain = notice ? m.body + "\n\n" + disclosure : m.body
         if let pixel {
             let image = "<img width=\"1\" height=\"1\" alt=\"\" src=\"\(escape(pixel.absoluteString))\">"
             let end = html.range(of: "</body>", options: [.caseInsensitive,.backwards])?.lowerBound ?? html.endIndex
-            html.insert(contentsOf: image, at: end)
+            let note = notice ? "<p>" + escape(disclosure) + "</p>" : ""
+            html.insert(contentsOf: note + image, at: end)
         }
-        for (kind, content) in [("plain", m.body), ("html", html)] {
+        for (kind, content) in [("plain", plain), ("html", html)] {
             rows += ["--\(boundary)","Content-Type: text/\(kind); charset=UTF-8","Content-Transfer-Encoding: base64","",
                      Data(content.utf8).base64EncodedString(options: [.lineLength76Characters, .endLineWithCarriageReturn, .endLineWithLineFeed])]
         }

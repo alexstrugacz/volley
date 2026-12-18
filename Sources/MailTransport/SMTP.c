@@ -18,7 +18,7 @@ static size_t read_message(char *buffer, size_t size, size_t count, void *contex
 static pthread_once_t once = PTHREAD_ONCE_INIT;
 static void setup(void) { curl_global_init(CURL_GLOBAL_DEFAULT); }
 
-int volley_submit(const char *user, const char *password, const char *to,
+int volley_submit(int gmail, const char *user, const char *password, const char *to,
                   const unsigned char *bytes, size_t length) {
     pthread_once(&once, setup);
     CURL *curl = curl_easy_init();
@@ -28,7 +28,7 @@ int volley_submit(const char *user, const char *password, const char *to,
     CURLcode code = CURLE_OUT_OF_MEMORY;
     if (!recipients) goto end;
     #define SET(option, value) if ((code = curl_easy_setopt(curl, option, value)) != CURLE_OK) goto end
-    SET(CURLOPT_URL, "smtp://smtp.mail.me.com:587");
+    SET(CURLOPT_URL, gmail ? "smtp://smtp.gmail.com:587" : "smtp://smtp.mail.me.com:587");
     SET(CURLOPT_USE_SSL, (long)CURLUSESSL_ALL);
     SET(CURLOPT_USERNAME, user);
     SET(CURLOPT_PASSWORD, password);

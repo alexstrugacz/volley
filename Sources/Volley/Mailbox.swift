@@ -113,13 +113,13 @@ enum Panel: String, Identifiable {
     func sentBefore(_ draft:SavedDraft) -> Bool {
         !demo && letters.contains { $0.account == draft.letter.account && $0.remoteID == draft.source }
     }
-    func dispatch(_ draft:SavedDraft, remind:Bool? = nil) async throws {
+    func dispatch(_ draft:SavedDraft, remind:Bool? = nil, consent:Bool = false) async throws {
         guard !sending, let a = account(draft.letter.account), a.id == source, (a.provider == .demo) == demo, !sentBefore(draft) else {
             throw VolleyError.problem("Check the selected account and whether the draft was already sent.")
         }
         sending = true
         defer { sending = false }
-        let (sent,warning) = try await AddOn.send(draft,account:a,prefs:prefs)
+        let (sent,warning) = try await AddOn.send(draft,account:a,prefs:prefs,consent:consent)
         now = Date()
         letters.insert(sent,at:0)
         if a.watchReplies == true && (remind ?? prefs.defaultReminder ?? false) {
@@ -134,16 +134,25 @@ enum Panel: String, Identifiable {
         guard let cache else { throw VolleyError.problem("Local storage unavailable.") }
         let credentials: Secret
         let address: String
-        if provider == .gmail {
+        let oauth = provider == .gmail && !secret.clientID.isEmpty
+        if oauth {
             (address, credentials) = try await Gmail.login(secret,metadata:metadata)
         } else {
             credentials = secret
             address = email.trimmed.lowercased()
-            guard address.validAddress else { throw VolleyError.problem("Enter your primary iCloud Mail address.") }
-            let session = IMAP()
+            guard provider != .demo, address.validAddress, !secret.password.isEmpty else {
+                throw VolleyError.problem("Enter your email and an app-specific password.")
+            }
+            if provider == .gmail {
+                guard address.hasSuffix("@gmail.com") || address.hasSuffix("@googlemail.com"),
+                      secret.password.range(of:#"^[a-zA-Z0-9]{16}\z"#,options:.regularExpression) != nil else {
+                    throw VolleyError.problem("Use a personal Gmail address and the 16-character app password Google generated for Volley.")
+                }
+            }
+            let session = IMAP(provider:provider)
             defer { session.close() }
             try await withTaskCancellationHandler {
-                try await session.login(Account(email: address, label: "", provider: .icloud, color: 0), secret.password)
+                try await session.login(Account(email: address, label: "", provider: provider, color: 0), secret.password)
             } onCancel: { session.close() }
         }
         try Task.checkCancellation()
@@ -152,9 +161,14 @@ enum Panel: String, Identifiable {
         var a = i.map { next.accounts[$0] } ?? Account(email: address, label: address, provider: provider, color: next.accounts.count % 5)
         guard a.provider == provider else { throw VolleyError.problem("This address is connected to another provider.") }
         a.watchReplies = metadata
-        a.metadataAccess = provider == .icloud || metadata
+        a.appPassword = !oauth
+        a.metadataAccess = !oauth || metadata
         if !label.trimmed.isEmpty { a.label = label.trimmed }
         if let i { next.accounts[i] = a } else { next.accounts.append(a) }
+        if next.endpoint.isEmpty || next.endpoint == Tracking.hosted.absoluteString {
+            try Tracking.ensureHostedKey()
+            next.endpoint = Tracking.hosted.absoluteString
+        }
         try Vault.store(credentials, for: a.id)
         try cache.save(next)
         if demo { letters = []; demo = false }
@@ -165,9 +179,13 @@ enum Panel: String, Identifiable {
         nextReplyPoll = .distantPast
         Task { await sync() }
     }
-    func remove(_ a: Account) throws {
+    func remove(_ a: Account) async throws {
         guard !syncing && !demo && !sending, let cache else { return }
-        let ids = letters.filter { $0.account == a.id }.map(\.id)
+        syncing = true
+        defer { syncing = false }
+        let removing = letters.filter { $0.account == a.id }
+        try await Tracking.eraseHosted(removing)
+        let ids = removing.map(\.id)
         var next = prefs
         if next.menuAccount == a.id { next.menuAccount = nil }
         next.accounts.removeAll { $0.id == a.id }
@@ -177,6 +195,7 @@ enum Panel: String, Identifiable {
         try Vault.remove(a.id)
         if next.accounts.isEmpty {
             try Vault.remove(Tracking.vaultID)
+            try Vault.remove(Tracking.hostedID)
             next = Preferences()
         }
         try cache.save(next, deleted: ids)

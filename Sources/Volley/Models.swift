@@ -38,6 +38,8 @@ struct Account: Identifiable, Codable, Hashable {
     var tracking = true
     var reminders = true
     var lastSync: Date?
+    var appPassword: Bool?
+    var usesGoogleAPI:Bool { provider == .gmail && appPassword != true }
     var watchReplies: Bool?
     var metadataAccess: Bool?
 }

@@ -6,6 +6,7 @@ struct DraftReview: View {
     @State private var selected: String?
     @State private var loading = false
     @State private var loaded = false
+    @State private var consent = false
     @State private var remind = false
     @State private var sensitive = false
     @State private var failure: String?
@@ -66,13 +67,13 @@ struct DraftReview: View {
                 }
             }
             if let failure { Text(failure).font(.callout).foregroundStyle(Color.red).textSelection(.enabled) }
-        }.padding(24).frame(width:600,height:536).background(Color.paper)
+        }.padding(24).frame(width:610,height:590).background(Color.paper)
             .interactiveDismissDisabled(box.sending).disabled(box.sending)
             .onAppear { box.reviews = Review.load(); if box.autoLoad { load() } }
     }
     func load() {
         guard let a = account else { return }
-        loading = true; selected = nil; failure = nil; items = []
+        consent = false; loading = true; selected = nil; failure = nil; items = []
         Task {
             defer { loading = false; loaded = true }
             do {
@@ -85,13 +86,15 @@ struct DraftReview: View {
         }
     }
     func review(_ item:SavedDraft,_ a:Account) -> some View {
-        let blocked = item.reason(a,prefs:box.prefs,reviews:box.reviews,now:Date())
+        let reason = item.reason(a,prefs:box.prefs,reviews:box.reviews,now:Date())
+        let requiresConsent = reason == Tracking.consentRequired
+        let blocked = requiresConsent && consent ? nil : reason
         let mail = item.letter
         return VStack(alignment:.leading,spacing:12) {
             HStack {
                 Text(mail.displaySubject).font(.headline).lineLimit(2)
                 Spacer()
-                Button("Change draft") { selected = nil; failure = nil }.buttonStyle(Soft(tint:.muted))
+                Button("Change draft") { consent = false; selected = nil; failure = nil }.buttonStyle(Soft(tint:.muted))
             }
             Text("To  ·  \(mail.peer)").fontWeight(.medium).textSelection(.enabled)
             ScrollView {
@@ -99,10 +102,14 @@ struct DraftReview: View {
             }.padding(12).frame(maxWidth:.infinity,maxHeight:.infinity).background(Color.side,in:RoundedRectangle(cornerRadius:10))
             if a.watchReplies == true { Toggle("Remind me in 3 days if no reply is detected",isOn:$remind) }
             Toggle("Sensitive or commercial message",isOn:$sensitive)
-            if sensitive || blocked != nil {
+            if requiresConsent && !sensitive {
+                Toggle("I have this recipient’s explicit consent and permission under applicable rules.",isOn:$consent)
+                Text("Volley will add a visible tracking notice and an image. Only confirm prior consent for this message.").font(.callout).foregroundStyle(Color.muted)
+            }
+            if sensitive || (blocked != nil && !requiresConsent) {
                 Text(sensitive ? "Tracking excluded. Send normally in your mail app." : blocked ?? "").font(.callout).foregroundStyle(Color.amber)
-            } else if a.provider == .icloud {
-                Text("The original iCloud draft stays in Apple Mail after sending. Discard it there to avoid sending twice.").font(.callout).foregroundStyle(Color.amber)
+            } else if !a.usesGoogleAPI && a.provider != .demo {
+                Text("The saved draft stays in your mail app after sending. Discard it there to avoid sending twice.").font(.callout).foregroundStyle(Color.amber)
             } else {
                 Text(box.demo ? "Try this example, then simulate an image request from its timeline." : "This sends the saved Gmail draft and adds a tracking image.").font(.callout).foregroundStyle(Color.muted)
             }
@@ -113,7 +120,7 @@ struct DraftReview: View {
                 Button {
                     failure = nil
                     Task {
-                        do { try await box.dispatch(item,remind:remind) }
+                        do { try await box.dispatch(item,remind:remind,consent:requiresConsent && consent) }
                         catch { failure = error.localizedDescription + " Check Sent before retrying." }
                     }
                 } label: { Label(box.demo ? "Simulate tracked send" : "Send with tracking",systemImage:"paperplane.fill") }

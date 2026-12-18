@@ -45,12 +45,12 @@ enum Replies {
     static func fetch(_ mail:[Letter], account:Account) async throws -> [String:Date] {
         guard account.provider != .demo && !mail.isEmpty else { return [:] }
         let auth = try Vault.read(account.id)
-        if account.provider == .gmail {
+        if account.usesGoogleAPI {
             guard account.metadataAccess == true else { throw VolleyError.problem("Reconnect \(account.label) with reply checks enabled.") }
             let token = try await Gmail.access(account,auth)
             return try await google(mail,account:account,token:token)
         }
-        let session = IMAP()
+        let session = IMAP(provider:account.provider)
         defer { session.close() }
         try await session.login(account,auth.password)
         try await session.command("EXAMINE INBOX")

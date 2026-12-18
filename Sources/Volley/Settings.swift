@@ -39,10 +39,10 @@ struct SettingsPanel: View {
             .interactiveDismissDisabled(busy || probing).onDisappear { box.save() }
             .onAppear { page = box.setupPage; host = box.prefs.endpoint; box.reviews = Review.load() }
             .confirmationDialog("Disconnect \(remove?.email ?? "")?",isPresented:Binding(get:{remove != nil},set:{if !$0 { remove = nil }}),presenting:remove) { account in
-                Button("Disconnect and delete local copies",role:.destructive) {
-                    do { try box.remove(account) } catch { report(error) }
+                Button("Disconnect and delete tracking data",role:.destructive) {
+                    Task { do { try await box.remove(account) } catch { report(error) } }
                 }
-            } message: { _ in Text("This removes the account’s local tracking history and credentials. Your provider’s mailbox stays intact.") }
+            } message: { _ in Text("This removes the account’s local tracking history, credentials and Volley-hosted trackers. Your provider’s mailbox stays intact.") }
     }
     func report(_ error: Error) { status = error.localizedDescription; success = false }
     func hint(_ text:String) -> some View { Text(text).foregroundStyle(Color.muted).font(.callout).fixedSize(horizontal:false,vertical:true) }
@@ -109,16 +109,29 @@ struct SettingsPanel: View {
         Group {
             Label("Tracking service",systemImage:"checkmark.shield").font(.headline)
             hint("Image requests are recorded for up to 30 days by random ID, time and a prefetch flag. Requests within 30 seconds are grouped. Network providers still process requests. A request never proves that a person read your email.")
-            hint("Only connected addresses and explicitly reviewed US contacts are eligible. Mark sensitive and commercial mail during review to exclude it. Other recipients stay untracked.")
-            Text("Reviewed rules loaded · \(box.reviews.count)").font(.caption).foregroundStyle(Color.muted)
+            hint("Use your own linked addresses, permitted reviewed contacts, or confirm explicit prior recipient consent for an individual send with a visible notice. Group, sensitive and commercial mail stay excluded.")
+
             if box.demo {
                 hint("Connect an account before configuring a live service. Demo mail never contacts a tracking server.")
             } else {
+                if box.prefs.endpoint == Tracking.hosted.absoluteString {
+                    Label("Volley hosted tracking connected",systemImage:"checkmark.circle.fill").foregroundStyle(Color.mint)
+                    hint("This Mac has its own access key. No server setup is needed. You can stop individual messages from their timelines.")
+                } else {
+                    Button("Use Volley hosted tracking") {
+                        do {
+                            try Tracking.ensureHostedKey()
+                            box.prefs.endpoint = Tracking.hosted.absoluteString; box.save()
+                            success = true; status = "Connected to Volley."
+                        } catch { report(error) }
+                    }.buttonStyle(Soft())
+                }
+                DisclosureGroup("Advanced · self-hosted service") {
                 TextField("https://your-worker.workers.dev",text:$host).disabled(probing)
                 SecureField("Worker secret (32+ characters)",text:$key).disabled(probing)
                 HStack {
                     Button(probing ? "Checking…" : "Verify and connect") {
-                        guard let base = Tracking.endpoint(host.trimmed), key.trimmed.count >= 32 else {
+                        guard let base = Tracking.endpoint(host.trimmed), !Tracking.isHosted(base), !key.trimmed.hasPrefix("vol3_"), key.trimmed.count >= 32 else {
                             report(VolleyError.problem("Use an HTTPS origin and a key of at least 32 characters.")); return
                         }
                         probing = true
@@ -141,8 +154,9 @@ struct SettingsPanel: View {
                             box.prefs.endpoint = ""; host = ""; key = ""; box.save()
                             success = true; status = "Tracking disconnected. Previously sent links can still work until expiration."
                         } catch { report(error) }
-                    }.disabled(box.prefs.endpoint.isEmpty)
+                    }.disabled(box.prefs.endpoint.isEmpty || box.prefs.endpoint == Tracking.hosted.absoluteString)
                 }.disabled(probing)
+                }
             }
             Divider()
             Text("Never track these recipients").font(.headline)

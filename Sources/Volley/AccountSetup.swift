@@ -36,10 +36,10 @@ struct AccountSetup: View {
     @State private var failure = ""
     @State private var connected:Account?
     @State private var prompt:Task<Void,Never>?
-    @State private var detailed = false
+    var oauth:Bool { provider == .gmail && config != nil }
     var address:String {
         let e = email.trimmed.lowercased()
-        return e.contains("@") || e.isEmpty ? e : e + "@icloud.com"
+        return e.contains("@") || e.isEmpty ? e : e + (provider == .gmail ? "@gmail.com" : "@icloud.com")
     }
     var body:some View {
         VStack(alignment:.leading,spacing:15) {
@@ -51,51 +51,46 @@ struct AccountSetup: View {
                         Text(a.email).foregroundStyle(Color.muted)
                     }
                 }
-                Text(box.prefs.endpoint.isEmpty ? "Next, connect the tracking service once for all your accounts. You can set up your mail shortcuts anytime." : "You can now review saved drafts from this account.")
+                Text("Tracking is ready. Save a draft in your mail app, then use Track draft in Volley to review it. Only track eligible messages with permission.")
                     .fixedSize(horizontal:false,vertical:true)
                 HStack {
-                    Button(box.prefs.endpoint.isEmpty ? "Set up tracking" : "Set up mail shortcuts") { page = box.prefs.endpoint.isEmpty ? 2 : 1 }.buttonStyle(Filled())
+                    Button("Review a draft") { box.panel = nil; box.filter = a.id; Task { try? await Task.sleep(for:.milliseconds(320)); box.track() } }.buttonStyle(Filled())
                     Button("Add another account") { connected = nil; provider = nil; check = false }.buttonStyle(Soft())
                 }
             } else if let provider {
                 HStack {
-                    Button { self.provider = nil; password = ""; failure = "" } label: { Image(systemName:"chevron.left") }.buttonStyle(Soft())
+                    Button { self.provider = nil; password = ""; email = ""; failure = "" } label: { Image(systemName:"chevron.left") }.buttonStyle(Soft())
                     Text(provider == .gmail ? "Connect Gmail" : "Connect iCloud Mail").font(.title3.bold())
                 }
-                if provider == .gmail {
+                if oauth {
                     Text("Choose your account in Google and allow Volley to manage drafts and send mail. You review each tracked send on your Mac.").fixedSize(horizontal:false,vertical:true)
-                    if config == nil {
-                        VStack(alignment:.leading,spacing:8) {
-                            Label("One-time setup for this personal build",systemImage:"wrench.and.screwdriver").font(.headline)
-                            Text("Import a Google Desktop app JSON once. Additional Gmail accounts reuse the same configuration.").foregroundStyle(Color.muted).fixedSize(horizontal:false,vertical:true)
-                            DisclosureGroup("I need a Google client file",isExpanded:$detailed) {
-                                VStack(alignment:.leading,spacing:6) {
-                                    Link("1. Choose a project and enable the Gmail API ↗",destination:URL(string:"https://console.cloud.google.com/apis/library/gmail.googleapis.com")!)
-                                    Link("2. Configure Google Auth and add yourself as a test user ↗",destination:URL(string:"https://console.cloud.google.com/auth/audience")!)
-                                    Link("3. Create a Desktop app client and download its JSON ↗",destination:URL(string:"https://console.cloud.google.com/auth/clients")!)
-                                }.frame(maxWidth:.infinity,alignment:.leading).padding(.top,6)
-                            }
-                        }.padding(14).frame(maxWidth:.infinity,alignment:.leading).background(Color.side,in:RoundedRectangle(cornerRadius:12))
-                    }
                 } else {
-                    TextField("iCloud email or username",text:$email).textContentType(.emailAddress)
-                    SecureField("App-specific password",text:$password)
-                    Link("Create an app-specific password at Apple ↗",destination:URL(string:"https://account.apple.com/")!)
-                    Text("Choose Sign-In and Security → App-Specific Passwords. Name it Volley and paste the generated password above. Keep your main Apple password private.").font(.callout).foregroundStyle(Color.muted).fixedSize(horizontal:false,vertical:true)
+                    let gmail = provider == .gmail
+                    TextField(gmail ? "Gmail address or username" : "iCloud address or username",text:$email).textContentType(.emailAddress)
+                    SecureField(gmail ? "16-character Google app password" : "Apple app-specific password",text:$password)
+                    Link(gmail ? "Create a Google app password ↗" : "Create an Apple app-specific password ↗",destination:URL(string:gmail ? "https://myaccount.google.com/apppasswords" : "https://account.apple.com/")!)
+                    Text(gmail ? "Use a personal account with 2-Step Verification and App Passwords available. Name the password Volley and paste it here. Never enter your normal password." : "Choose Sign-In and Security → App-Specific Passwords. Name it Volley and paste the generated password here. Keep your main Apple password private.")
+                        .font(.callout).foregroundStyle(Color.muted).fixedSize(horizontal:false,vertical:true)
+                    Text("App passwords grant mailbox access. Volley retrieves saved drafts on request and checks replies only if enabled.").font(.callout).foregroundStyle(Color.muted).fixedSize(horizontal:false,vertical:true)
                 }
                 Toggle("Check for replies and enable follow-up reminders",isOn:$check)
-                if check { Text("Only message headers are checked for replies. Gmail will request metadata access.").font(.callout).foregroundStyle(Color.muted) }
+                if check { Text(oauth ? "Google will request metadata access for reply checks." : "Only message headers are checked for replies.").font(.callout).foregroundStyle(Color.muted) }
                 HStack {
-                    Button(provider == .icloud ? "Connect iCloud" : (config == nil ? "Import JSON and continue" : "Continue with Google")) {
-                        if provider == .icloud || config != nil || importClient() { connect(provider) }
-                    }.buttonStyle(Filled()).disabled(provider == .icloud && (!address.validAddress || password.trimmed.isEmpty))
-                    if provider == .gmail && config != nil { Button("Change client…") { _ = importClient() }.buttonStyle(.plain).foregroundStyle(Color.muted) }
+                    Button(oauth ? "Continue with Google" : provider == .gmail ? "Connect Gmail" : "Connect iCloud") { connect(provider) }
+                        .buttonStyle(Filled()).disabled(!oauth && (!address.validAddress || password.trimmed.isEmpty))
+                    if provider == .gmail && !oauth {
+                        Menu("Advanced") {
+                            Button("Use a Google Desktop client…") { if importClient() { password = "" } }
+                        }.fixedSize()
+                    }
                 }
+                Text("Volley connects tracking automatically. Mail stays with your provider and on this Mac. The service receives random IDs and image request data.").font(.callout).foregroundStyle(Color.muted).fixedSize(horizontal:false,vertical:true)
+                Link("Privacy and data use",destination:URL(string:"https://alexstrugacz.github.io/volley/privacy.html")!)
                 if !failure.isEmpty { Text(failure).foregroundStyle(Color.red).textSelection(.enabled).fixedSize(horizontal:false,vertical:true) }
             } else {
                 Text(box.demo ? "Connect your mail" : "Add another account").font(.system(size:19,weight:.bold,design:.rounded))
                 Text("Keep writing in your usual mail app. Choose where your drafts are saved.").foregroundStyle(Color.muted)
-                option(.gmail,"Gmail","Google or Google Workspace","envelope.fill",Color(hex:0xDF5245))
+                option(.gmail,"Gmail","Google mail account","envelope.fill",Color(hex:0xDF5245))
                 option(.icloud,"iCloud Mail","Apple Mail with an iCloud account","icloud.fill",Color(hex:0x3298EE))
                 Label("Credentials are stored in your Mac’s Keychain.",systemImage:"lock.fill").font(.callout).foregroundStyle(Color.muted)
             }
@@ -103,7 +98,7 @@ struct AccountSetup: View {
         if busy {
             HStack {
                 ProgressView().controlSize(.small)
-                Text(provider == .gmail ? "Finish signing in with Google in your browser…" : "Connecting to iCloud Mail…")
+                Text(oauth ? "Finish signing in with Google in your browser…" : "Connecting to your mail account…")
                 Spacer()
                 Button("Cancel") { prompt?.cancel() }
             }
@@ -135,7 +130,8 @@ struct AccountSetup: View {
     }
     func connect(_ p:Account.Provider) {
         busy = true; failure = ""
-        let secret = p == .icloud ? Secret(password:password.trimmed) : config ?? Secret()
+        let input = p == .gmail ? password.filter { !$0.isWhitespace } : password.trimmed
+        let secret = oauth ? (config ?? Secret()) : Secret(password:input)
         prompt = Task {
             defer { busy = false; prompt = nil; NSApp.activate(ignoringOtherApps:true) }
             do {

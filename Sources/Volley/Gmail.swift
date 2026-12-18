@@ -26,6 +26,7 @@ enum HTTP {
         let (data, response) = try await session.data(for: request)
         guard let status = (response as? HTTPURLResponse)?.statusCode, (200..<300).contains(status) else {
             let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if code == 429 && url.host == Tracking.hosted.host { throw VolleyError.problem("The hosted tracking limit was reached. Send normally without tracking or try again later.") }
             throw VolleyError.problem("\(url.host ?? "Service") returned \(code). Check permissions and credentials.")
         }
         return try JSONDecoder().decode(T.self, from: data)

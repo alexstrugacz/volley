@@ -321,4 +321,61 @@ final class VolleyTests: XCTestCase {
         XCTAssertTrue(link.absoluteString.contains("me@example.com"))
         XCTAssertEqual(m.original(provider:.icloud)?.scheme,"message")
     }
+
+    func testHostedOriginsKeysAndImageValidation() throws {
+        let first = Tracking.newInstallationKey()
+        XCTAssertTrue(first.hasPrefix("vol3_"))
+        XCTAssertEqual(first.count,69)
+        XCTAssertNotEqual(first,Tracking.newInstallationKey())
+        XCTAssertTrue(Tracking.isHosted(Tracking.hosted))
+        XCTAssertFalse(Tracking.isHosted(URL(string:Tracking.hosted.absoluteString+".example")!))
+        XCTAssertFalse(Tracking.isHosted(Tracking.hosted.appending(path:"another")))
+        let id = UUID().uuidString.lowercased()
+        let secret = String(repeating:"a",count:64)
+        let url = try Tracking.hostedImage(.init(id:id,secret:secret),expected:id)
+        XCTAssertEqual(url.host,Tracking.hosted.host)
+        XCTAssertTrue(url.path.hasSuffix(".gif"))
+        XCTAssertThrowsError(try Tracking.hostedImage(.init(id:id,secret:"../other"),expected:id))
+        XCTAssertThrowsError(try Tracking.hostedImage(.init(id:id,secret:secret),expected:"different"))
+    }
+    func testConsentShowsNoticeAndDoesNotBypassExclusions() async throws {
+        let m = outgoing()
+        let pixel = URL(string:"https://example.net/p/test.gif")!
+        var body = MailText()
+        _ = MIME.parse(try MIME.wire(m,pixel:pixel,notice:true),text:&body)
+        XCTAssertTrue(body.plain.contains("With your permission"))
+        XCTAssertTrue(body.html?.contains("With your permission") == true)
+        let item = draft()
+        var prefs = Preferences(accounts:[account],endpoint:Tracking.hosted.absoluteString)
+        XCTAssertEqual(item.reason(account,prefs:prefs,reviews:[],now:now),Tracking.consentRequired)
+        do { _ = try await AddOn.send(item,account:account,prefs:prefs); XCTFail("Missing consent") }
+        catch { XCTAssertEqual(error.localizedDescription,Tracking.consentRequired) }
+        prefs.exclusions = [item.letter.peer]
+        do { _ = try await AddOn.send(item,account:account,prefs:prefs,consent:true); XCTFail("Excluded recipient") }
+        catch { XCTAssertTrue(error.localizedDescription.contains("Excluded")) }
+    }
+    func testProviderSelectionPreservesExistingOAuth() {
+        var gmail = account
+        XCTAssertTrue(gmail.usesGoogleAPI)
+        gmail.appPassword = true
+        XCTAssertFalse(gmail.usesGoogleAPI)
+        XCTAssertFalse(other.usesGoogleAPI)
+    }
+    func testHostedAPIWithEphemeralKey() async throws {
+        guard ProcessInfo.processInfo.environment["VOLLEY_CHECK_HOST"] == "1" else {
+            throw XCTSkip("Set VOLLEY_CHECK_HOST=1 to test the hosted service with a synthetic ID.")
+        }
+        let id = UUID().uuidString.lowercased()
+        let token = Tracking.newInstallationKey()
+        let base = Tracking.hosted
+        let data = try JSONEncoder().encode([id])
+        let link:Tracking.Link = try await HTTP.fetch(base.appending(path:"v3/register"),token:token,post:data)
+        let url = try Tracking.hostedImage(link,expected:id)
+        let (bytes,_) = try await HTTP.session.data(from:url)
+        XCTAssertEqual(bytes.count,42)
+        let events:[String:[Signal]] = try await HTTP.fetch(base.appending(path:"v2/events"),token:token,post:data)
+        let erased:Tracking.Ack = try await HTTP.fetch(base.appending(path:"v3/erase"),token:token,post:data)
+        XCTAssertTrue(erased.ok)
+        XCTAssertEqual(events[id]?.count,1)
+    }
 }

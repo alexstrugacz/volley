@@ -1,0 +1,20 @@
+name = "volley-events"
+main = "worker.mjs"
+compatibility_date = "2025-05-01"
+workers_dev = true
+preview_urls = false
+
+[observability]
+enabled = false
+
+[observability.logs]
+enabled = false
+invocation_logs = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "volley-events"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[triggers]
+crons = ["17 5 * * *"]

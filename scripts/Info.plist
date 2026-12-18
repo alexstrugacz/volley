@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>Volley</string>
+<key>CFBundleIconFile</key><string>Volley.icns</string>
+<key>CFBundleIdentifier</key><string>app.volley.mail</string>
+<key>CFBundleName</key><string>Volley</string>
+<key>CFBundleDisplayName</key><string>Volley</string>
+<key>CFBundleVersion</key><string>3</string>
+<key>CFBundleShortVersionString</key><string>0.3.0</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+<key>CFBundleURLTypes</key><array><dict>
+<key>CFBundleURLName</key><string>app.volley.mail.tracking</string>
+<key>CFBundleURLSchemes</key><array><string>volley</string></array>
+</dict></array>
+<key>NSServices</key><array><dict>
+<key>NSMenuItem</key><dict><key>default</key><string>Track Saved Draft with Volley</string></dict>
+<key>NSMessage</key><string>trackDraft</string>
+<key>NSPortName</key><string>Volley</string>
+<key>NSRequiredContext</key><dict><key>NSApplicationIdentifier</key><string>com.apple.mail</string></dict>
+</dict></array>
+<key>NSAppleEventsUsageDescription</key><string>When you request a tracked send, Volley matches the sender, recipient, and subject of the visible Apple Mail draft. It never clicks Send in Mail.</string>
+</dict></plist>

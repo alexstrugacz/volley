@@ -1,0 +1,10 @@
+.volley-track {display:inline-flex;position:relative;align-items:center;white-space:nowrap;color:#5243c6!important;background:#efedff;border-radius:18px;padding:0 9px;margin:0 5px;vertical-align:middle;gap:4px;font:600 12px/30px system-ui,sans-serif;}
+.volley-track button {color:inherit;font:inherit;border:0;background:transparent;cursor:pointer;padding:0 3px;}
+.volley-track button:disabled {opacity:.7;cursor:default}
+.volley-track input {accent-color:#6254db;cursor:pointer;margin:0;}
+.volley-note {display:none;position:absolute;bottom:37px;left:0;padding:9px 12px;background:#252338;color:white;width:232px;font:13px/1.4 system-ui;border-radius:9px;white-space:normal;z-index:9999;}
+.volley-track:hover .volley-note,.volley-track:focus-within .volley-note,.volley-sent .volley-note {display:block;}
+.volley-sent {color:#08766d!important;background:#e4f7ed}
+body.volley-popup {font:14px/1.5 system-ui,sans-serif;color:#232339;width:260px;padding:12px}
+.volley-popup p {color:#646478;}
+.volley-popup a {text-decoration:none;}

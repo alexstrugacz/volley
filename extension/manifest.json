@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Volley for Gmail",
+  "version": "0.3.0",
+  "description": "Track eligible saved Gmail drafts with a local confirmation in Volley for Mac.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://mail.google.com/mail/*"
+      ],
+      "js": [
+        "gmail.js"
+      ],
+      "css": [
+        "volley.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Track a saved Gmail draft",
+    "default_popup": "popup.html"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtkwns/n6ssdzEhj1mJrx2yEbzCfgqdyYSWK4nR8BXWqyBf4xlbmzfN/cHnGJ6fWNmramZE1m9auZwWCCBYuGSCOiYO486kIdux6fxzCSUTkX15MBNGmFyRwe6solcbxb0mJVt+B8gsdwv0yIHUT+dO4JpT+4PP0lDyyjd7B7EcPp3TUy4c+2j0AgTUgJkuOXkGt3qeTvtVZ/iA5GEHnHdfMbRPEBvJoS29FRlSuyKymgkLuqDmYd7LaHnEbyklu7ExCOve0Dq9XfBuLi+u0Xo7R4JWSHhmWfV+IjhU9qtOEQQ8giBxymxIU1YYxgqOtwX7vrZmIrn8Ck7NtpKax0MQIDAQAB",
+  "permissions": [
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "bridge.js"
+  }
+}

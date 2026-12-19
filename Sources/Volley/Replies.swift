@@ -22,28 +22,38 @@ enum Replies {
         }
         let messages:[Message]?
     }
-    static func google(_ mail:[Letter],account:Account,token:String) async throws -> [String:Date] {
-        var result = [String:Date]()
-        for (id,tracked) in Dictionary(grouping:mail,by:{ $0.threadID ?? "" }) where !id.isEmpty {
-            let fields = [URLQueryItem(name:"format",value:"metadata")] + headerNames.map { URLQueryItem(name:"metadataHeaders",value:$0) }
-            let url = Gmail.base.appending(path:"threads/\(id)").appending(queryItems:fields)
-            let thread:Thread = try await HTTP.fetch(url,token:token)
+    struct Report {
+        var matches = [String:Date]()
+        var checked = Set<String>()
+
+        mutating func inspect(_ thread:Thread, tracked:[Letter], account:Account) {
             for row in thread.messages ?? [] {
-                guard let entries = row.payload?.headers,
-                      Set(row.labelIds ?? []).isDisjoint(with:["SENT","DRAFT","SPAM","TRASH"]) else { continue }
+                guard let entries = row.payload?.headers, !entries.isEmpty else { continue }
+                // Sent mail confirms a header check, but can never count as a reply.
+                checked.formUnion(tracked.map(\.id))
+                guard Set(row.labelIds ?? []).isDisjoint(with:["SENT","DRAFT","SPAM","TRASH"]) else { continue }
                 let headers = Dictionary(entries.map { ($0.name.lowercased(),$0.value) },uniquingKeysWith:{ x,_ in x })
                 let date = row.internalDate.flatMap { Double($0) }.map { Date(timeIntervalSince1970:$0/1000) }
                 for m in tracked {
                     if let time = match(headers,date:date,original:m,account:account,sameThread:true) {
-                        result[m.id] = min(time,result[m.id] ?? .distantFuture)
+                        matches[m.id] = min(time,matches[m.id] ?? .distantFuture)
                     }
                 }
             }
         }
+    }
+    static func google(_ mail:[Letter],account:Account,token:String) async throws -> Report {
+        var result = Report()
+        for (id,tracked) in Dictionary(grouping:mail,by:{ $0.threadID ?? "" }) where !id.isEmpty {
+            let fields = [URLQueryItem(name:"format",value:"metadata")] + headerNames.map { URLQueryItem(name:"metadataHeaders",value:$0) }
+            let url = Gmail.base.appending(path:"threads/\(id)").appending(queryItems:fields)
+            let thread:Thread = try await HTTP.fetch(url,token:token)
+            result.inspect(thread,tracked:tracked,account:account)
+        }
         return result
     }
-    static func fetch(_ mail:[Letter], account:Account) async throws -> [String:Date] {
-        guard account.provider != .demo && !mail.isEmpty else { return [:] }
+    static func fetch(_ mail:[Letter], account:Account) async throws -> Report {
+        guard account.provider != .demo && !mail.isEmpty else { return Report() }
         let auth = try Vault.read(account.id)
         if account.usesGoogleAPI {
             guard account.metadataAccess == true else { throw VolleyError.problem("Reconnect \(account.label) with reply checks enabled.") }
@@ -70,6 +80,6 @@ enum Replies {
                 }
             }
         }
-        return result
+        return Report(matches:result,checked:Set(mail.map(\.id)))
     }
 }

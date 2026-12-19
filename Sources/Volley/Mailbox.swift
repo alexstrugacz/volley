@@ -19,6 +19,7 @@ enum Panel: String, Identifiable {
     var hint: DraftHint?
     var autoLoad = true
     var nextReplyPoll = Date.distantPast
+    private(set) var gmailHeaderChecks: [String:Date] = [:]
     var query = ""
     var panel: Panel?
     var setupPage = 0
@@ -205,6 +206,7 @@ enum Panel: String, Identifiable {
             next = Preferences()
         }
         try cache.save(next, deleted: ids)
+        for id in ids { gmailHeaderChecks[id] = nil }
         prefs = next
         letters.removeAll { $0.account == a.id }
         if next.accounts.isEmpty { (prefs, letters) = Demo.mailbox(now: Date()); demo = true }
@@ -240,11 +242,14 @@ enum Panel: String, Identifiable {
             for a in prefs.accounts where a.watchReplies == true {
                 let candidates = letters.filter { $0.account == a.id && $0.replied == nil && ($0.expires > now || prefs.reminders[$0.id] != nil) }
                 do {
-                    let matches = try await Replies.fetch(candidates,account:a)
-                    guard account(a.id)?.watchReplies == true else { continue }
-                    for (id,date) in matches { markReply(id,at:date) }
-                    let checked = Set(candidates.map(\.id))
-                    for m in followUps where checked.contains(m.id) && due(m) && prefs.notifications && prefs.reminders[m.id]?.notified == false {
+                    let report = try await Replies.fetch(candidates,account:a)
+                    guard let current = account(a.id), current.watchReplies == true, current.usesGoogleAPI == a.usesGoogleAPI else { continue }
+                    if a.usesGoogleAPI {
+                        let completed = Date()
+                        for id in report.checked { gmailHeaderChecks[id] = completed }
+                    }
+                    for (id,date) in report.matches { markReply(id,at:date) }
+                    for m in followUps where report.checked.contains(m.id) && due(m) && prefs.notifications && prefs.reminders[m.id]?.notified == false {
                         if await Notify.post("Follow up with \(m.person.displayName)?","No matching reply detected · \(m.displaySubject)",id:"due-"+m.id) {
                             prefs.reminders[m.id]?.notified = true
                             save()

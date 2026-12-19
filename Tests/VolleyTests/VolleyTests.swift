@@ -267,6 +267,31 @@ final class VolleyTests: XCTestCase {
         XCTAssertEqual(stats.heatmap(calendar:cal)[0][1],1)
         XCTAssertEqual(stats.replies,0)
     }
+    func testGmailHeaderCheckIsSeparateFromAReply() {
+        var sent = outgoing()
+        sent.to = account.email
+        let message = Replies.Thread.Message(internalDate:"1800000001000",labelIds:["INBOX","SENT"],
+            payload:.init(headers:[.init(name:"From",value:account.email),.init(name:"To",value:account.email)]))
+        var report = Replies.Report()
+        report.inspect(.init(messages:[]),tracked:[sent],account:account)
+        report.inspect(.init(messages:[.init(internalDate:nil,labelIds:nil,payload:.init(headers:[]))]),tracked:[sent],account:account)
+        XCTAssertTrue(report.checked.isEmpty)
+        report.inspect(.init(messages:[message]),tracked:[sent],account:account)
+        XCTAssertEqual(report.checked,[sent.id])
+        XCTAssertTrue(report.matches.isEmpty)
+    }
+    func testGmailThreadChecksKeepEarliestHumanReply() {
+        let sent = outgoing()
+        func incoming(_ seconds:Int, automated:Bool = false) -> Replies.Thread.Message {
+            var headers = [Replies.Thread.Message.Payload.Header(name:"From",value:sent.to),.init(name:"To",value:sent.from)]
+            if automated { headers.append(.init(name:"Auto-Submitted",value:"auto-replied")) }
+            return .init(internalDate:String((1800000000+seconds)*1000),labelIds:["INBOX"],payload:.init(headers:headers))
+        }
+        var report = Replies.Report()
+        report.inspect(.init(messages:[incoming(1,automated:true),incoming(5),incoming(3)]),tracked:[sent],account:account)
+        XCTAssertEqual(report.checked,[sent.id])
+        XCTAssertEqual(report.matches,[sent.id:now.addingTimeInterval(3)])
+    }
     func testReplyRequiresNewerMatchingSenderAndHumanHeaders() throws {
         let m = outgoing()
         let base = ["from":m.to,"to":account.email,"in-reply-to":m.messageID]

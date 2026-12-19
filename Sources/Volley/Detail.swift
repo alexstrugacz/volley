@@ -72,6 +72,10 @@ struct Timeline: View {
                     if let reminder = box.prefs.reminders[m.id] {
                         step("bell","Follow-up"+(box.due(m) ? " due" : ""),.amber,timestamp(reminder.due))
                     }
+                    if a?.usesGoogleAPI == true, a?.watchReplies == true, let checked = box.gmailHeaderChecks[m.id] {
+                        Label("Gmail headers last checked for replies · " + timestamp(checked),systemImage:"envelope.badge")
+                            .font(.caption).foregroundStyle(Color.muted)
+                    }
                 }.padding(6).frame(maxWidth:.infinity,alignment:.leading)
             }
             Text("An image request can come from a person, a forwarded copy or an automatic download. Flagged prefetches are counted separately. Blocked images leave no signal.")

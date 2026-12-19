@@ -107,6 +107,7 @@
     <details><summary>What does “possible open” mean?</summary><p>A mail app requested an image in a tracked message. Image blocking, automatic loading and forwarding can all affect the signal. It can’t prove that a person read your email.</p></details>
     <details><summary>Can I track any email?</summary><p>Tracking starts with one-to-one mail between your own connected accounts. For other recipients, confirm prior explicit permission for that message. Volley adds a visible notice unless a documented review already permits notice-free tracking. Sensitive messages, campaigns and group mail are excluded. <a href="https://github.com/alexstrugacz/volley#privacy-and-optional-open-activity">Read the eligibility rules</a>.</p></details>
     <details><summary>Where is my data stored?</summary><p>Account credentials stay in your Mac’s Keychain. Local activity includes subjects and addresses. The hosted service records random IDs, access digests, request times, prefetch flags and suppression settings. Hosting providers process network requests. You can stop a tracker from its timeline.</p></details>
+    <details><summary>What does Volley do with Google access?</summary><p>In builds with Google sign-in, Volley uses your verified email to check the sender, retrieves saved drafts for review and sends the draft you confirm. Optional reply checks use Gmail thread headers to clear reminders. Mail and Google credentials stay between Google and your Mac. The hosted service receives separate random tracking identifiers. The current public preview uses app passwords while Google sign-in is under development.</p></details>
     <details><summary>Does the Gmail extension work on its own?</summary><p>It requires Volley on the same Mac. In Mail add-ons, enable the Chrome connection and follow the <a href="https://github.com/alexstrugacz/volley#gmail-in-chrome">extension setup guide</a>. Apple Mail uses the Mac app directly.</p></details>
     <details><summary>What happens when someone replies?</summary><p>With optional reply checks on, Volley looks for a matching response and clears the follow-up reminder. Automated messages are filtered where possible. Replies to another address may be missed.</p></details>
   </div>
@@ -114,7 +115,8 @@
 </main>
 <footer>
   <a class="brand" href="./"><img width="27" height="27" alt="" src="./volley.svg">Volley</a>
-  <a href="./privacy.html">Privacy</a>
+  <a href="https://alexstrugacz.github.io/volley/privacy.html">Privacy Policy</a>
+  <a href="https://alexstrugacz.github.io/volley/terms.html">Terms of Service</a>
   <a href="https://github.com/alexstrugacz/volley/releases/tag/v0.4.0">Release &amp; checksums</a>
   <a href="https://github.com/alexstrugacz/volley/issues">Report an issue</a>
 </footer>

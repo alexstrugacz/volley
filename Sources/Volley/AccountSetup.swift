@@ -25,6 +25,7 @@ enum GoogleClient {
 }
 
 struct AccountSetup: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Bindable var box:Tracker
     @Binding var busy:Bool
     @Binding var page:Int
@@ -38,6 +39,11 @@ struct AccountSetup: View {
     @State private var connected:Account?
     @State private var prompt:Task<Void,Never>?
     var oauth:Bool { provider == .gmail && config != nil && !useAppPassword }
+    private var googleButton:NSImage? {
+        let style = colorScheme == .dark ? "Dark" : "Light"
+        return Bundle.main.url(forResource:style, withExtension:"png", subdirectory:"google-sign-in")
+            .flatMap { NSImage(contentsOf:$0) }
+    }
     var address:String {
         let e = email.trimmed.lowercased()
         return e.contains("@") || e.isEmpty ? e : e + (provider == .gmail ? "@gmail.com" : "@icloud.com")
@@ -77,12 +83,22 @@ struct AccountSetup: View {
                 Toggle("Check for replies and enable follow-up reminders",isOn:$check)
                 if check { Text(oauth ? "Google will request metadata access for reply checks." : "Only message headers are checked for replies.").font(.callout).foregroundStyle(Color.muted) }
                 HStack {
-                    Button(oauth ? "Continue with Google" : provider == .gmail ? "Connect Gmail" : "Connect iCloud") { connect(provider) }
-                        .buttonStyle(Filled()).disabled(!oauth && (!address.validAddress || password.trimmed.isEmpty))
+                    if oauth {
+                        Button { connect(.gmail) } label: {
+                            if let asset = googleButton {
+                                Image(nsImage:asset).resizable().frame(width:188,height:44)
+                            } else {
+                                Text("Sign in with Google").padding(10)
+                            }
+                        }.buttonStyle(.plain).accessibilityLabel("Sign in with Google")
+                    } else {
+                        Button(provider == .gmail ? "Connect Gmail" : "Connect iCloud") { connect(provider) }
+                            .buttonStyle(Filled()).disabled(!address.validAddress || password.trimmed.isEmpty)
+                    }
                     if provider == .gmail {
                         Menu(config == nil ? "Advanced" : "More options") {
                             if config != nil {
-                                Button(oauth ? "Use a Google app password" : "Continue with Google") {
+                                Button(oauth ? "Use a Google app password" : "Sign in with Google") {
                                     useAppPassword.toggle()
                                     password = ""; email = ""; failure = ""
                                 }
@@ -94,7 +110,10 @@ struct AccountSetup: View {
                     }
                 }
                 Text("Volley connects tracking automatically. Mail stays with your provider and on this Mac. The service receives random IDs and image request data.").font(.callout).foregroundStyle(Color.muted).fixedSize(horizontal:false,vertical:true)
-                Link("Privacy and data use",destination:URL(string:"https://alexstrugacz.github.io/volley/privacy.html")!)
+                HStack(spacing:16) {
+                    Link("Privacy policy",destination:URL(string:"https://alexstrugacz.github.io/volley/privacy.html")!)
+                    Link("Terms of service",destination:URL(string:"https://alexstrugacz.github.io/volley/terms.html")!)
+                }
                 if !failure.isEmpty { Text(failure).foregroundStyle(Color.red).textSelection(.enabled).fixedSize(horizontal:false,vertical:true) }
             } else {
                 Text(box.demo ? "Connect your mail" : "Add another account").font(.system(size:19,weight:.bold,design:.rounded))

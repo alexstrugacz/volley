@@ -130,6 +130,27 @@ enum Gmail {
     struct Raw: Decodable { let id: String; let threadId: String?; let raw: String; let internalDate: String? }
     struct Saved: Decodable { let id: String; let message: Raw }
 
+    static func revokeRequest(_ refresh:String) -> URLRequest? {
+        guard !refresh.isEmpty else { return nil }
+        var request = URLRequest(url:URL(string:"https://oauth2.googleapis.com/revoke")!)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 12
+        request.setValue("application/x-www-form-urlencoded",forHTTPHeaderField:"Content-Type")
+        request.httpBody = Data(HTTP.encoded(["token":refresh]).utf8)
+        return request
+    }
+
+    static func revoke(_ secret:Secret) async -> Bool {
+        guard let request = revokeRequest(secret.refresh) else { return false }
+        do {
+            let (data,response) = try await HTTP.session.data(for:request)
+            let code = (response as? HTTPURLResponse)?.statusCode
+            if code == 200 { return true }
+            struct ErrorBody: Decodable { let error:String }
+            return code == 400 && (try? JSONDecoder().decode(ErrorBody.self,from:data))?.error == "invalid_token"
+        } catch { return false }
+    }
+
     static func exchange(_ secret: Secret, fields: [String: String]) async throws -> Tokens {
         var body = fields
         body["client_id"] = secret.clientID

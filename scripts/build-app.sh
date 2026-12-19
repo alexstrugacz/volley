@@ -10,6 +10,7 @@ stage="$(mktemp -d "${TMPDIR:-/tmp}/volley.XXXXXXXX")"
 app="$stage/Volley.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 install -m 755 "$bin/Volley" "$app/Contents/MacOS/Volley"
+ditto --norsrc --noextattr scripts/google-sign-in "$app/Contents/Resources/google-sign-in"
 ditto --norsrc --noextattr extension "$app/Contents/Resources/Volley for Gmail"
 if [[ -n "${VOLLEY_GOOGLE_CLIENT:-}" ]]; then
   swift scripts/desktop-client.swift "$VOLLEY_GOOGLE_CLIENT" "$app/Contents/Resources/GoogleDesktop.json"

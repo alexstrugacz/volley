@@ -194,6 +194,14 @@ final class VolleyTests: XCTestCase {
     }
 
 
+    func testGoogleDisconnectUsesPrivateBodyAndFixedEndpoint() throws {
+        XCTAssertNil(Gmail.revokeRequest(""))
+        let request = try XCTUnwrap(Gmail.revokeRequest("example+/&="))
+        XCTAssertEqual(request.url?.absoluteString,"https://oauth2.googleapis.com/revoke")
+        XCTAssertEqual(request.httpMethod,"POST")
+        XCTAssertEqual(request.value(forHTTPHeaderField:"Content-Type"),"application/x-www-form-urlencoded")
+        XCTAssertEqual(request.httpBody, Data("token=example%2B%2F%26%3D".utf8))
+    }
     func testGoogleSignInLimitsDefaultAccessToIdentityAndDrafts() {
         let minimal = ["openid", "email", "https://www.googleapis.com/auth/gmail.compose"]
         XCTAssertEqual(Gmail.requestedScopes(metadata:false), minimal)

@@ -40,9 +40,22 @@ struct SettingsPanel: View {
             .onAppear { page = box.setupPage; host = box.prefs.endpoint; box.reviews = Review.load() }
             .confirmationDialog("Disconnect \(remove?.email ?? "")?",isPresented:Binding(get:{remove != nil},set:{if !$0 { remove = nil }}),presenting:remove) { account in
                 Button("Disconnect and delete tracking data",role:.destructive) {
-                    Task { do { try await box.remove(account) } catch { report(error) } }
+                    busy = true
+                    status = ""
+                    Task {
+                        defer { busy = false }
+                        do {
+                            let confirmed = try await box.remove(account)
+                            if !confirmed {
+                                success = false
+                                status = "Disconnected locally. Google revocation wasn’t confirmed. Remove Volley from Google Account → Third-party connections."
+                            }
+                        } catch { report(error) }
+                    }
                 }
-            } message: { _ in Text("This removes the account’s local tracking history, credentials and Volley-hosted trackers. Your provider’s mailbox stays intact.") }
+            } message: { account in
+                Text("This removes the account’s local tracking history, credentials and Volley-hosted trackers. Your provider’s mailbox stays intact." + (account.usesGoogleAPI ? " Volley will also revoke this account’s Google grant. Other Macs using the same grant may need to sign in again." : " Revoke the app password with your provider separately."))
+            }
     }
     func report(_ error: Error) { status = error.localizedDescription; success = false }
     func hint(_ text:String) -> some View { Text(text).foregroundStyle(Color.muted).font(.callout).fixedSize(horizontal:false,vertical:true) }

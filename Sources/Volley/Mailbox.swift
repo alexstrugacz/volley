@@ -179,12 +179,18 @@ enum Panel: String, Identifiable {
         nextReplyPoll = .distantPast
         Task { await sync() }
     }
-    func remove(_ a: Account) async throws {
-        guard !syncing && !demo && !sending, let cache else { return }
+    func remove(_ a: Account) async throws -> Bool {
+        guard !syncing && !demo && !sending, let cache, account(a.id)?.email == a.email else {
+            throw VolleyError.problem("Wait until the current operation finishes, then try disconnecting again.")
+        }
         syncing = true
         defer { syncing = false }
         let removing = letters.filter { $0.account == a.id }
         try await Tracking.eraseHosted(removing)
+        var confirmed = !a.usesGoogleAPI
+        if a.usesGoogleAPI, let secret = try? Vault.read(a.id) {
+            confirmed = await Gmail.revoke(secret)
+        }
         let ids = removing.map(\.id)
         var next = prefs
         if next.menuAccount == a.id { next.menuAccount = nil }
@@ -203,6 +209,7 @@ enum Panel: String, Identifiable {
         letters.removeAll { $0.account == a.id }
         if next.accounts.isEmpty { (prefs, letters) = Demo.mailbox(now: Date()); demo = true }
         reset()
+        return confirmed
     }
 
     func sync(manual:Bool = false) async {

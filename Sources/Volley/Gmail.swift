@@ -58,7 +58,7 @@ private final class GoogleCallback: @unchecked Sendable {
         listener.newConnectionHandler = nil
         listener.stateUpdateHandler = nil
     }
-    func result(client: String, challenge: String, metadata: Bool) async throws -> (String, String) {
+    func result(client: String, challenge: String, metadata: Bool, present: @escaping @MainActor (URL) -> Void) async throws -> (String, String) {
         try Task.checkCancellation()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
@@ -74,7 +74,7 @@ private final class GoogleCallback: @unchecked Sendable {
                             "state":state,"access_type":"offline","prompt":"consent select_account",
                             "code_challenge":challenge,"code_challenge_method":"S256"])
                         DispatchQueue.main.async {
-                            if let url = URL(string: "https://accounts.google.com/o/oauth2/v2/auth?" + query) { NSWorkspace.shared.open(url) }
+                            if let url = URL(string: "https://accounts.google.com/o/oauth2/v2/auth?" + query) { present(url) }
                         }
                     }
                     listener.newConnectionHandler = { [self] conn in
@@ -157,11 +157,11 @@ enum Gmail {
         if !secret.clientSecret.isEmpty { body["client_secret"] = secret.clientSecret }
         return try await HTTP.fetch(URL(string:"https://oauth2.googleapis.com/token")!, post: Data(HTTP.encoded(body).utf8), form: true)
     }
-    static func login(_ input: Secret, metadata:Bool = false) async throws -> (String, Secret) {
+    static func login(_ input: Secret, metadata:Bool = false, present: @escaping @MainActor (URL) -> Void) async throws -> (String, Secret) {
         var secret = input
         let verifier = UUID().uuidString + UUID().uuidString
         let challenge = Data(SHA256.hash(data: Data(verifier.utf8))).base64url
-        let (code, redirect) = try await GoogleCallback().result(client: secret.clientID, challenge: challenge, metadata: metadata)
+        let (code, redirect) = try await GoogleCallback().result(client: secret.clientID, challenge: challenge, metadata: metadata, present:present)
         let tokens = try await exchange(secret, fields: ["code":code, "code_verifier":verifier, "redirect_uri":redirect, "grant_type":"authorization_code"])
         guard let refresh = tokens.refresh_token else { throw VolleyError.problem("Google did not grant offline access.") }
         if let scopes = tokens.scope?.split(separator:" ") {

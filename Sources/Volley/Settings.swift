@@ -61,6 +61,37 @@ struct SettingsPanel: View {
     func hint(_ text:String) -> some View { Text(text).foregroundStyle(Color.muted).font(.callout).fixedSize(horizontal:false,vertical:true) }
     var accounts:some View {
         Group {
+            if !CredentialIssues.shared.pending.isEmpty {
+                Label("Keychain access paused",systemImage:"lock.fill").font(.headline)
+                hint("An update or a locked keychain can interrupt access. Unlock your Mac, then restore access to the item below. Only macOS can ask for your Mac password.")
+                ForEach(CredentialIssues.shared.pending.sorted(),id:\.self) { id in
+                    HStack {
+                        Text(box.account(id)?.email ?? (id == Tracking.hostedID ? "Hosted tracking" : "Tracking service"))
+                        Spacer()
+                        Button("Restore access") {
+                            busy = true
+                            status = ""
+                            Task {
+                                defer { busy = false }
+                                do {
+                                    try await Task.detached {
+                                        try Vault.restore(id)
+                                        // A one-time Allow can leave the next background read blocked.
+                                        _ = try Vault.read(id)
+                                    }.value
+                                    box.nextReplyPoll = .distantPast
+                                    await box.sync(manual:false)
+                                    if !CredentialIssues.shared.pending.contains(id) {
+                                        success = true
+                                        status = "Access restored. Retry your last action."
+                                    }
+                                } catch { report(error) }
+                            }
+                        }.disabled(busy || box.syncing || box.sending)
+                    }
+                }
+                Divider()
+            }
             AccountSetup(box:box,busy:$busy,page:$page)
             if !box.demo {
                 Divider()

@@ -131,13 +131,14 @@ enum Panel: String, Identifiable {
         panel = nil
         flash(warning ?? "Sent with tracking from \(a.email)")
     }
-    func connect(_ provider: Account.Provider, email: String, label: String, secret: Secret, metadata:Bool = false) async throws {
+    func connect(_ provider: Account.Provider, email: String, label: String, secret: Secret, metadata:Bool = false,
+                 present: @escaping @MainActor (URL) -> Void = { NSWorkspace.shared.open($0) }) async throws {
         guard let cache else { throw VolleyError.problem("Local storage unavailable.") }
         let credentials: Secret
         let address: String
         let oauth = provider == .gmail && !secret.clientID.isEmpty
         if oauth {
-            (address, credentials) = try await Gmail.login(secret,metadata:metadata)
+            (address, credentials) = try await Gmail.login(secret,metadata:metadata,present:present)
         } else {
             credentials = secret
             address = email.trimmed.lowercased()
@@ -267,9 +268,13 @@ enum Panel: String, Identifiable {
             }
         }
         lastFailure = failures.isEmpty ? nil : failures.joined(separator:"\n")
-        if manual {
-            if let lastFailure { error = lastFailure }
-            else if !prefs.endpoint.isEmpty { flash("Activity refreshed") }
-        }
+        if manual { reportRefresh(failures) }
+    }
+
+    func reportRefresh(_ failures:[String]) {
+        let other = failures.filter { !$0.hasSuffix(Vault.advice) }
+        if !other.isEmpty { error = other.joined(separator:"\n") }
+        else if !failures.isEmpty { flash(Vault.advice) }
+        else if !prefs.endpoint.isEmpty { flash("Activity refreshed") }
     }
 }

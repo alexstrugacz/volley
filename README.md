@@ -14,6 +14,12 @@ The 0.4.0 preview is for Apple silicon Macs with macOS 14 or later. It is signed
 
 ## Connect your accounts
 
+### Updating and restoring Keychain access
+
+Quit Volley, replace the old app in Applications and open the new copy. Starting with 0.4.1, background checks pause quietly if macOS requires permission for a saved credential. If the sidebar shows **Keychain paused**, unlock your Mac and choose **Settings → Accounts → Restore access** for the affected item. Mail and hosted tracking use separate credentials.
+
+macOS may ask for your login keychain password when you explicitly restore access. Enter it only in the macOS prompt for a copy of Volley you trust. A one-time grant can leave subsequent checks paused. You can cancel and keep browsing saved history. Locally signed builds can need permission again after an update.
+
 ### Gmail or Google Workspace
 
 The public preview supports personal Gmail accounts with [Google app passwords](https://support.google.com/accounts/answer/185833). After enabling 2-Step Verification, [generate an app password](https://myaccount.google.com/apppasswords) named Volley and enter it with your Gmail address. Never use your normal Google password. An app password grants broad mail access. Some accounts and organizations prohibit them. If yours does, use your provider’s approved client. Google recommends OAuth where available. Public browser sign-in is pending Google configuration and verification.

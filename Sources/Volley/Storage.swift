@@ -1,6 +1,7 @@
 import Foundation
 import SQLite3
 import Security
+import Observation
 
 struct Secret: Codable {
     var password = ""
@@ -9,39 +10,102 @@ struct Secret: Codable {
     var refresh = ""
 }
 
+enum LocalProfile {
+    // A review install must never poll, replace or remove a preview user's data.
+    static let review = Bundle.main.object(forInfoDictionaryKey:"VolleyReviewProfile") as? Bool == true
+    static var service: String { review ? "app.volley.mail.review" : "app.volley.mail" }
+    static var directory: String { review ? "Volley/GoogleReview" : "Volley" }
+}
+
+@MainActor @Observable final class CredentialIssues {
+    static let shared = CredentialIssues()
+    private(set) var pending = Set<String>()
+    func change(_ id:String, blocked:Bool) {
+        if blocked { pending.insert(id) } else { pending.remove(id) }
+    }
+}
+
 enum Vault {
+    // macOS's file-based login keychain can still display an ACL dialog when
+    // only kSecUseAuthenticationUI is specified. Serialize the legacy switch
+    // across the app and restore the prior value, even when the call fails.
+    private static let gate = NSLock()
+    private static var paused = Set<String>()
+    static let advice = "Keychain access paused. Open Settings → Accounts to restore access."
+
+    static func withoutPrompts<T>(_ operation:() throws -> T) throws -> T {
+        var previous = DarwinBoolean(false)
+        guard SecKeychainGetUserInteractionAllowed(&previous) == errSecSuccess,
+              SecKeychainSetUserInteractionAllowed(false) == errSecSuccess else {
+            throw VolleyError.problem("Keychain unavailable. Unlock your Mac and try again.")
+        }
+        defer { _ = SecKeychainSetUserInteractionAllowed(previous.boolValue) }
+        return try operation()
+    }
+
+    private static func setPaused(_ id:String,_ value:Bool) {
+        guard paused.contains(id) != value else { return }
+        if value { paused.insert(id) } else { paused.remove(id) }
+        DispatchQueue.main.async { CredentialIssues.shared.change(id,blocked:value) }
+    }
+
+    // Only the explicit Restore action in Accounts may request system UI.
+    static func perform(_ id:String, restoring:Bool = false, operation:() -> OSStatus) throws -> OSStatus {
+        gate.lock()
+        defer { gate.unlock() }
+        guard restoring || !paused.contains(id) else { throw VolleyError.problem(advice) }
+        let code = restoring ? operation() : try withoutPrompts(operation)
+        if [errSecInteractionNotAllowed,errSecAuthFailed,errSecUserCanceled,errSecInteractionRequired].contains(code) {
+            setPaused(id,true)
+            throw VolleyError.problem(advice)
+        }
+        if code == errSecSuccess || code == errSecItemNotFound { setPaused(id,false) }
+        return code
+    }
+
     private static func query(_ id: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: "app.volley.mail",
+         kSecAttrService as String: LocalProfile.service,
          kSecAttrAccount as String: id]
     }
+
     static func read(_ id: String) throws -> Secret {
         guard let value = try optional(id) else { throw VolleyError.problem("Keychain entry missing. Reconnect this account.") }
         return value
     }
     static func optional(_ id: String) throws -> Secret? {
+        try lookup(id,restoring:false)
+    }
+    static func restore(_ id:String) throws {
+        guard try lookup(id,restoring:true) != nil else {
+            throw VolleyError.problem("Keychain entry missing. Reconnect this account.")
+        }
+    }
+    private static func lookup(_ id:String,restoring:Bool) throws -> Secret? {
         var q = query(id)
         q[kSecReturnData as String] = true
         var result: CFTypeRef?
-        let status = SecItemCopyMatching(q as CFDictionary, &result)
+        let status = try perform(id,restoring:restoring) { SecItemCopyMatching(q as CFDictionary, &result) }
         if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess,
-              let data = result as? Data else { throw VolleyError.problem("Keychain access failed. Reconnect this account.") }
+        guard status == errSecSuccess, let data = result as? Data else {
+            throw VolleyError.problem("Keychain access failed. Reconnect this account.")
+        }
         return try JSONDecoder().decode(Secret.self, from: data)
     }
     static func store(_ value: Secret, for id: String) throws {
         let data = try JSONEncoder().encode(value)
-        var q = query(id)
-        var code = SecItemUpdate(q as CFDictionary, [kSecValueData as String: data] as CFDictionary)
-        if code == errSecItemNotFound {
+        let code = try perform(id) {
+            var q = query(id)
+            let result = SecItemUpdate(q as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+            guard result == errSecItemNotFound else { return result }
             q[kSecValueData as String] = data
             q[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-            code = SecItemAdd(q as CFDictionary, nil)
+            return SecItemAdd(q as CFDictionary, nil)
         }
         guard code == errSecSuccess else { throw VolleyError.problem("Couldn’t save credentials in Keychain.") }
     }
     static func remove(_ id: String) throws {
-        let code = SecItemDelete(query(id) as CFDictionary)
+        let code = try perform(id) { SecItemDelete(query(id) as CFDictionary) }
         guard code == errSecSuccess || code == errSecItemNotFound else { throw VolleyError.problem("Couldn’t delete credentials from Keychain.") }
     }
 }
@@ -60,7 +124,7 @@ final class Cache {
         """)
     }
     static func local() throws -> Cache {
-        let folder = URL.applicationSupportDirectory.appending(path: "Volley", directoryHint: .isDirectory)
+        let folder = URL.applicationSupportDirectory.appending(path: LocalProfile.directory, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         return try Cache(path: folder.appending(path: "mail.sqlite").path)
     }

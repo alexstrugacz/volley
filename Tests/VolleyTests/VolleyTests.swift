@@ -1,4 +1,5 @@
 import XCTest
+import Security
 @testable import Volley
 
 final class VolleyTests: XCTestCase {
@@ -194,6 +195,38 @@ final class VolleyTests: XCTestCase {
     }
 
 
+    func testBackgroundKeychainReadsNeverPromptAndPauseAfterDenial() throws {
+        let id = UUID().uuidString
+        var calls = 0
+        var original = DarwinBoolean(false)
+        XCTAssertEqual(SecKeychainGetUserInteractionAllowed(&original),errSecSuccess)
+        for _ in 0..<4 {
+            XCTAssertThrowsError(try Vault.perform(id) {
+                calls += 1
+                var interactive = DarwinBoolean(true)
+                XCTAssertEqual(SecKeychainGetUserInteractionAllowed(&interactive),errSecSuccess)
+                XCTAssertFalse(interactive.boolValue)
+                return errSecInteractionNotAllowed
+            })
+        }
+        XCTAssertEqual(calls,1)
+        var after = DarwinBoolean(false)
+        XCTAssertEqual(SecKeychainGetUserInteractionAllowed(&after),errSecSuccess)
+        XCTAssertEqual(after.boolValue,original.boolValue)
+        XCTAssertEqual(try Vault.perform("other") { errSecItemNotFound },errSecItemNotFound)
+        XCTAssertThrowsError(try Vault.perform(id,restoring:true) { errSecUserCanceled })
+        XCTAssertThrowsError(try Vault.perform(id) { XCTFail("Paused credential retried"); return errSecSuccess })
+        XCTAssertEqual(try Vault.perform(id,restoring:true) { errSecSuccess },errSecSuccess)
+        XCTAssertEqual(try Vault.perform(id) { errSecSuccess },errSecSuccess)
+    }
+    @MainActor func testManualRefreshUsesNonblockingNoticeForKeychainOnly() throws {
+        let box = Tracker(storage:try Cache(path:":memory:"))
+        box.reportRefresh([Vault.advice,"Gmail reply check · " + Vault.advice])
+        XCTAssertNil(box.error)
+        XCTAssertEqual(box.notice,Vault.advice)
+        box.reportRefresh([Vault.advice,"Other error"])
+        XCTAssertEqual(box.error,"Other error")
+    }
     func testGoogleDisconnectUsesPrivateBodyAndFixedEndpoint() throws {
         XCTAssertNil(Gmail.revokeRequest(""))
         let request = try XCTUnwrap(Gmail.revokeRequest("example+/&="))

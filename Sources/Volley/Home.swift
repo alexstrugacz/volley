@@ -129,12 +129,13 @@ struct Sidebar: View {
                 }
             }
             Spacer(minLength:10)
-            Button { box.settings(box.demo ? 0 : 2) } label: {
+            let paused = !CredentialIssues.shared.pending.isEmpty
+            Button { box.settings(box.demo || paused ? 0 : 2) } label: {
                 HStack(spacing:9) {
                     Image(systemName:box.demo ? "sparkles" : "antenna.radiowaves.left.and.right")
                     VStack(alignment:.leading,spacing:3) {
-                        Text(box.connection).font(.system(size:12,weight:.semibold))
-                        Text(box.demo ? "Connect your mail" : "Tracking settings").font(.system(size:11.5))
+                        Text(paused ? "Keychain paused" : box.connection).font(.system(size:12,weight:.semibold))
+                        Text(paused ? "Restore access" : box.demo ? "Connect your mail" : "Tracking settings").font(.system(size:11.5))
                     }
                     Spacer()
                     Image(systemName:"chevron.right").font(.caption)

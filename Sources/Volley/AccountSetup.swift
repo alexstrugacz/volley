@@ -38,6 +38,8 @@ struct AccountSetup: View {
     @State private var failure = ""
     @State private var connected:Account?
     @State private var prompt:Task<Void,Never>?
+    @State private var signInURL:URL?
+    @State private var showLink = false
     var oauth:Bool { provider == .gmail && config != nil && !useAppPassword }
     private var googleButton:NSImage? {
         let style = colorScheme == .dark ? "Dark" : "Light"
@@ -130,6 +132,16 @@ struct AccountSetup: View {
                 Spacer()
                 Button("Cancel") { prompt?.cancel() }
             }
+            if oauth, let url = signInURL {
+                DisclosureGroup("Use another browser on this Mac",isExpanded:$showLink) {
+                    VStack(alignment:.leading,spacing:5) {
+                        Text("Open this temporary link in the browser where you use Gmail. Keep it private and stay on this Mac.").font(.callout)
+                        ScrollView(.horizontal) {
+                            Text(verbatim:url.absoluteString).font(.system(size:11,design:.monospaced)).textSelection(.enabled)
+                        }
+                    }
+                }
+            }
         }
     }
     func option(_ p:Account.Provider,_ title:String,_ subtitle:String,_ icon:String,_ color:Color) -> some View {
@@ -158,13 +170,17 @@ struct AccountSetup: View {
         catch { failure = error.localizedDescription; return false }
     }
     func connect(_ p:Account.Provider) {
-        busy = true; failure = ""
+        busy = true; failure = ""; showLink = false; signInURL = nil
         let input = p == .gmail ? password.filter { !$0.isWhitespace } : password.trimmed
         let secret = oauth ? (config ?? Secret()) : Secret(password:input)
         prompt = Task {
-            defer { busy = false; prompt = nil; NSApp.activate(ignoringOtherApps:true) }
+            defer { busy = false; signInURL = nil; showLink = false; prompt = nil; NSApp.activate(ignoringOtherApps:true) }
             do {
-                try await box.connect(p,email:address,label:"",secret:secret,metadata:check)
+                try await box.connect(p,email:address,label:"",secret:secret,metadata:check) { url in
+                    guard busy else { return }
+                    signInURL = url
+                    NSWorkspace.shared.open(url)
+                }
                 connected = box.source.flatMap(box.account)
                 email = ""; password = ""
             } catch {

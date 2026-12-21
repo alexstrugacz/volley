@@ -46,10 +46,10 @@
     <h1 id="headline">Know when to <em>follow up.</em></h1>
     <p>Track possible opens, see replies, and set quiet reminders<br class="desktop"> right alongside Gmail and Apple Mail.</p>
     <div class="actions">
-      <a class="button primary" href="https://github.com/alexstrugacz/volley/releases/download/v0.4.0/Volley.zip"><svg><use href="#apple"/></svg>Download for Mac</a>
-      <a class="button secondary" href="https://github.com/alexstrugacz/volley/releases/download/v0.4.0/Volley-Gmail.zip"><svg><use href="#chrome"/></svg>Gmail extension</a>
+      <a class="button primary" href="https://github.com/alexstrugacz/volley/releases/download/v0.4.1/Volley.zip"><svg><use href="#apple"/></svg>Download for Mac</a>
+      <a class="button secondary" href="https://github.com/alexstrugacz/volley/releases/download/v0.4.1/Volley-Gmail.zip"><svg><use href="#chrome"/></svg>Gmail extension</a>
     </div>
-    <div class="requirements">Apple silicon · macOS 14+ <span>·</span> <a href="#setup">v0.4.0 preview</a></div>
+    <div class="requirements">Apple silicon · macOS 14+ <span>·</span> <a href="#setup">v0.4.1 preview</a></div>
   </div>
   <div id="preview" class="window" role="region" aria-label="Interactive Volley preview with sample messages">
     <aside>
@@ -106,6 +106,7 @@
   <div>
     <details><summary>What does “possible open” mean?</summary><p>A mail app requested an image in a tracked message. Image blocking, automatic loading and forwarding can all affect the signal. It can’t prove that a person read your email.</p></details>
     <details><summary>Can I track any email?</summary><p>Tracking starts with one-to-one mail between your own connected accounts. For other recipients, confirm prior explicit permission for that message. Volley adds a visible notice unless a documented review already permits notice-free tracking. Sensitive messages, campaigns and group mail are excluded. <a href="https://github.com/alexstrugacz/volley#privacy-and-optional-open-activity">Read the eligibility rules</a>.</p></details>
+    <details><summary>What does “Keychain paused” mean?</summary><p>Volley pauses checks when macOS needs permission for a saved credential. You can still view your activity. After updating, quit any older copy and open the new one. To resume checks, unlock your Mac and choose Settings → Accounts → Restore access for the affected item. macOS may ask for your login keychain password when you choose to restore access.</p></details>
     <details><summary>Where is my data stored?</summary><p>Account credentials stay in your Mac’s Keychain. Local activity includes subjects and addresses. The hosted service records random IDs, access digests, request times, prefetch flags and suppression settings. Hosting providers process network requests. You can stop a tracker from its timeline.</p></details>
     <details><summary>What does Volley do with Google access?</summary><p>In builds with Google sign-in, Volley uses your verified email to check the sender, retrieves saved drafts for review and sends the draft you confirm. Optional reply checks use Gmail thread headers to clear reminders. Mail and Google credentials stay between Google and your Mac. The hosted service receives separate random tracking identifiers. The current public preview uses app passwords while Google sign-in is under development.</p></details>
     <details><summary>Does the Gmail extension work on its own?</summary><p>It requires Volley on the same Mac. In Mail add-ons, enable the Chrome connection and follow the <a href="https://github.com/alexstrugacz/volley#gmail-in-chrome">extension setup guide</a>. Apple Mail uses the Mac app directly.</p></details>
@@ -117,7 +118,7 @@
   <a class="brand" href="./"><img width="27" height="27" alt="" src="./volley.svg">Volley</a>
   <a href="https://alexstrugacz.github.io/volley/privacy.html">Privacy Policy</a>
   <a href="https://alexstrugacz.github.io/volley/terms.html">Terms of Service</a>
-  <a href="https://github.com/alexstrugacz/volley/releases/tag/v0.4.0">Release &amp; checksums</a>
+  <a href="https://github.com/alexstrugacz/volley/releases/tag/v0.4.1">Release &amp; checksums</a>
   <a href="https://github.com/alexstrugacz/volley/issues">Report an issue</a>
 </footer>
 <dialog aria-labelledby="subject" id="timeline">

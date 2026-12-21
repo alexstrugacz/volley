@@ -2,9 +2,9 @@
 
 Write in your regular mail app. Use Volley for selected tracked sends, possible opens and follow-ups. Ordinary Send and keyboard shortcuts stay untracked. Existing mail can’t be tracked retroactively.
 
-[Website and downloads](https://alexstrugacz.github.io/volley/) · [Mac preview](https://github.com/alexstrugacz/volley/releases/download/v0.4.0/Volley.zip) · [Chrome extension](https://github.com/alexstrugacz/volley/releases/download/v0.4.0/Volley-Gmail.zip) · [Release checksums](https://github.com/alexstrugacz/volley/releases/tag/v0.4.0)
+[Website and downloads](https://alexstrugacz.github.io/volley/) · [Mac preview](https://github.com/alexstrugacz/volley/releases/download/v0.4.1/Volley.zip) · [Chrome extension](https://github.com/alexstrugacz/volley/releases/download/v0.4.1/Volley-Gmail.zip) · [Release checksums](https://github.com/alexstrugacz/volley/releases/tag/v0.4.1)
 
-The 0.4.0 preview is for Apple silicon Macs with macOS 14 or later. It is signed locally and has no Apple notarization. macOS may block the downloaded app. See [Apple’s guidance on opening apps safely](https://support.apple.com/en-us/102445) or build from source with Xcode using the steps below. The demo works offline. [Volley hosted tracking](https://volley-tracking.alexstrugacz293399.chatgpt.site) connects automatically after account sign-in on new installations. See the [privacy notice](https://alexstrugacz.github.io/volley/privacy.html).
+The 0.4.1 preview is for Apple silicon Macs with macOS 14 or later. It is signed locally and has no Apple notarization. macOS may block the downloaded app. See [Apple’s guidance on opening apps safely](https://support.apple.com/en-us/102445) or build from source with Xcode using the steps below. The demo works offline. [Volley hosted tracking](https://volley-tracking.alexstrugacz293399.chatgpt.site) connects automatically after account sign-in on new installations. See the [privacy notice](https://alexstrugacz.github.io/volley/privacy.html).
 
 ## Start here
 
